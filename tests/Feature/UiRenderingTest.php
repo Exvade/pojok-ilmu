@@ -39,6 +39,22 @@ test('management pages render shared sidebar and training forms', function () {
     ])->assertSessionHasErrors('level');
 });
 
+test('pengelola dapat mencari training berdasarkan kode judul dan departemen', function () {
+    $admin = User::create(['user_id' => 'UI-CARI', 'name' => 'Pengelola Kurikulum', 'role' => 1, 'can_manage_curriculum' => true]);
+    $skill = MSkill::create(['kode_skill' => 'CARI-SK', 'nama_skill' => 'Pencarian training', 'kategori' => 'IT']);
+    Training::create(['kode_training' => 'TRN-BOX-01', 'skill_id' => $skill->id, 'departemen' => 'PRODUKSI', 'level' => 1, 'judul' => 'BOX BATTERY']);
+    Training::create(['kode_training' => 'TRN-K3-01', 'skill_id' => $skill->id, 'departemen' => 'SAFETY', 'level' => 1, 'judul' => 'Basic K3']);
+
+    $this->actingAs($admin)->get('/admin/trainings?search=BOX')
+        ->assertOk()
+        ->assertSee('data-training-card="TRN-BOX-01"', false)
+        ->assertDontSee('data-training-card="TRN-K3-01"', false)
+        ->assertSee('Cari kode, judul, atau departemen...');
+
+    $this->get('/admin/trainings?search=Basic')->assertOk()->assertSee('data-training-card="TRN-K3-01"', false)->assertDontSee('data-training-card="TRN-BOX-01"', false);
+    $this->get('/admin/trainings?search=SAFETY')->assertOk()->assertSee('data-training-card="TRN-K3-01"', false)->assertDontSee('data-training-card="TRN-BOX-01"', false);
+});
+
 test('invalid form preserves user input and reopens the correct modal', function () {
     $admin = User::create(['user_id' => 'UI-ADMIN', 'name' => 'UI Admin', 'role' => 1, 'is_superadmin' => true, 'can_manage_competency' => true, 'can_manage_curriculum' => true]);
     $this->actingAs($admin)->from('/admin/trainings')->post('/admin/trainings', [

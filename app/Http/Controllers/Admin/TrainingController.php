@@ -23,10 +23,19 @@ class TrainingController extends Controller
 {
     public function __construct(private readonly TrainingAssignmentService $assignmentService) {}
 
-    public function index()
+    public function index(Request $request)
     {
+        $search = trim($request->string('search')->toString());
         $trainings = Training::with(['materials', 'preTest', 'postTest' => fn ($query) => $query->withCount('questions'), 's2sProducts'])
             ->withCount('enrollments')
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->where('kode_training', 'like', "%{$search}%")
+                        ->orWhere('judul', 'like', "%{$search}%")
+                        ->orWhere('deskripsi', 'like', "%{$search}%")
+                        ->orWhere('departemen', 'like', "%{$search}%");
+                });
+            })
             ->orderBy('kode_training')
             ->get();
         $departments = MManpower::query()
@@ -67,7 +76,7 @@ class TrainingController extends Controller
             $trainings = $trainings->reject(fn (Training $training): bool => $training->isReady())->values();
         }
 
-        return view('admin.trainings.index', compact('trainings', 'departments', 'productOptions', 'manpowerOptions', 'totalTrainingCount', 'notReadyCount', 'showNotReadyOnly'));
+        return view('admin.trainings.index', compact('trainings', 'departments', 'productOptions', 'manpowerOptions', 'totalTrainingCount', 'notReadyCount', 'showNotReadyOnly', 'search'));
     }
 
     public function store(Request $request)
