@@ -9,6 +9,7 @@ use App\Models\S2sProduct;
 use App\Models\Training;
 use App\Models\TrainingMaterial;
 use App\Services\DepartmentGroupService;
+use App\Services\PresentationPreviewService;
 use App\Services\TrainingAssignmentService;
 use App\Support\TrustedMediaUrl;
 use Illuminate\Http\RedirectResponse;
@@ -122,9 +123,10 @@ class TrainingController extends Controller
         return back()->with('success', 'Training dan penugasan awal berhasil disimpan.');
     }
 
-    public function show(string $id)
+    public function show(string $id, PresentationPreviewService $presentationPreview)
     {
         $training = Training::with(['skill', 'materials', 'preTest.questions', 'postTest.questions'])->findOrFail($id);
+        $this->preparePresentationPreviews($training, $presentationPreview);
 
         return view('admin.trainings.show', compact('training'));
     }
@@ -181,7 +183,7 @@ class TrainingController extends Controller
         return back()->with('success', 'Data training berhasil diubah.');
     }
 
-    public function storeMaterial(Request $request, string $trainingId)
+    public function storeMaterial(Request $request, string $trainingId, PresentationPreviewService $presentationPreview)
     {
         $training = Training::findOrFail($trainingId);
 
@@ -214,7 +216,7 @@ class TrainingController extends Controller
 
         $nextUrutan = $training->materials()->count() + 1;
 
-        TrainingMaterial::create([
+        $material = TrainingMaterial::create([
             'training_id' => $training->id,
             'urutan' => $nextUrutan,
             'judul' => $request->judul,
@@ -222,6 +224,18 @@ class TrainingController extends Controller
             'konten_teks' => $request->konten_teks,
             'media_url' => $mediaUrl,
         ]);
+
+        if ($request->tipe_media === 'pptx' && $request->hasFile('file_upload')) {
+            try {
+                $presentationPreview->generate($material);
+            } catch (Throwable $exception) {
+                report($exception);
+                $material->forceDelete();
+                Storage::disk('public')->delete($path);
+
+                return back()->with('error', 'Presentasi belum dapat disimpan karena pratinjau PDF gagal dibuat.');
+            }
+        }
 
         return back()->with('success', 'Materi pembelajaran berhasil ditambahkan.');
     }
@@ -240,6 +254,20 @@ class TrainingController extends Controller
         $training->delete();
 
         return redirect()->route('admin.trainings.index')->with('success', 'Program training berhasil dihapus.');
+    }
+
+    private function preparePresentationPreviews(Training $training, PresentationPreviewService $presentationPreview): void
+    {
+        $training->materials
+            ->where('tipe_media', 'pptx')
+            ->whereNull('preview_url')
+            ->each(function (TrainingMaterial $material) use ($presentationPreview): void {
+                try {
+                    $presentationPreview->generate($material);
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            });
     }
 
     /** @param array<int, string> $departmentValues @return array{departemen: ?string, departemens: array<int, string>} */

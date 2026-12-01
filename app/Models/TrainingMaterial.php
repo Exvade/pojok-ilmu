@@ -32,13 +32,4 @@ class TrainingMaterial extends BaseModel
     {
         return TrustedMediaUrl::embedUrl($this->media_url, $this->tipe_media);
     }
-
-    public function getPresentationEmbedUrlAttribute(): ?string
-    {
-        if ($this->tipe_media !== 'pptx' || blank($this->media_url)) {
-            return null;
-        }
-
-        return 'https://view.officeapps.live.com/op/embed.aspx?src=' . rawurlencode(url($this->media_url));
-    }
 }

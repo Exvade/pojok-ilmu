@@ -12,19 +12,19 @@
         <div class="pt-4">
             @if($quiz->tipe === 'pre_test')
                 <div class="w-24 h-24 mx-auto rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-none ">
-                    <svg class="w-14 h-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8l2 2 4-4m6 2a9 9 0 11-18 0 0 1 0 18 0z"></path></svg>
+                    <x-icon name="check-circle" class="h-14 w-14" />
                 </div>
                 <h1 class="text-3xl font-semibold font-heading text-blue-600 dark:text-blue-400 mt-4">Pre-test selesai</h1>
                 <p class="text-sm text-gray-500 dark:text-gray-400">Hasil ini menjadi pemetaan awal dan tidak memengaruhi level kompetensi Anda.</p>
             @elseif($quiz->tipe === 'post_test')
-                <div class="w-24 h-24 mx-auto rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-none ">
-                    <svg class="w-14 h-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 0 1 0 18 0z"></path></svg>
+                <div @class(['w-24 h-24 mx-auto rounded-full flex items-center justify-center shadow-none', 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400' => $isPassed, 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400' => ! $isPassed])>
+                    <x-icon :name="$isPassed ? 'check-circle' : 'close-circle'" class="h-14 w-14" />
                 </div>
                 <h1 class="text-3xl font-semibold font-heading {{ $isPassed ? 'text-blue-600 dark:text-blue-400' : 'text-red-600 dark:text-red-400' }} mt-4">{{ $isPassed ? 'Post-test selesai' : 'Post-test belum lulus' }}</h1>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ $isPassed ? 'Level kompetensi 1 telah tercapai. Lanjutkan OJT untuk membuktikan kemampuan mengerjakan dengan bimbingan pada level kompetensi 2.' : 'Pelajari kembali materi lalu ulangi post-test.' }}</p>
             @else
                 <div class="w-24 h-24 mx-auto rounded-full bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shadow-none">
-                    <svg class="w-14 h-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <x-icon name="close-circle" class="h-14 w-14" />
                 </div>
                 <h1 class="text-3xl font-semibold font-heading text-red-600 dark:text-red-400 mt-4">Belum mencapai nilai kelulusan</h1>
                 <p class="text-sm text-gray-500 dark:text-gray-400">Nilai Anda belum memenuhi nilai kelulusan standar kelulusan.</p>

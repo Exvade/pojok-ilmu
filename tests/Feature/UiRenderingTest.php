@@ -53,13 +53,15 @@ test('operator material and assessment pages render media and answer controls', 
     $skill = MSkill::create(['kode_skill' => 'UI-SK', 'nama_skill' => 'Keselamatan kerja', 'kategori' => 'Safety']);
     $training = Training::create(['kode_training' => 'UI-TR', 'skill_id' => $skill->id, 'level' => 1, 'judul' => 'Dasar keselamatan', 'passing_grade' => 80, 'max_retries' => 3]);
     TrainingMaterial::create(['training_id' => $training->id, 'judul' => 'Panduan kerja', 'tipe_media' => 'pdf', 'media_url' => '/storage/panduan.pdf', 'urutan' => 1]);
-    TrainingMaterial::create(['training_id' => $training->id, 'judul' => 'Materi presentasi', 'tipe_media' => 'pptx', 'media_url' => '/storage/materi.pptx', 'urutan' => 2]);
+    TrainingMaterial::create(['training_id' => $training->id, 'judul' => 'Materi presentasi', 'tipe_media' => 'pptx', 'media_url' => '/storage/materi.pptx', 'preview_url' => '/storage/materials/previews/materi.pdf', 'urutan' => 2]);
     $quiz = Quiz::create(['training_id' => $training->id, 'judul' => 'Evaluasi keselamatan', 'durasi_menit' => 15, 'passing_grade' => 80]);
     QuizQuestion::create(['quiz_id' => $quiz->id, 'pertanyaan' => 'Apa langkah pertama?', 'opsi_a' => 'Periksa alat', 'opsi_b' => 'Mulai bekerja', 'opsi_c' => 'Abaikan', 'opsi_d' => 'Pulang', 'kunci_jawaban' => 'a']);
     TrainingEnrollment::create(['training_id' => $training->id, 'manpower_id' => $employee->id, 'status' => 'in_progress', 'material_completed_at' => now()]);
-    $material = $this->actingAs($user)->get('/operator/materials/' . $training->id)->assertOk()->assertSee('Buka dokumen PDF')->assertSee('Presentasi pembelajaran')->assertSee('view.officeapps.live.com/op/embed.aspx?src=')->assertDontSee('Administrasi pelatihan');
+    $material = $this->actingAs($user)->get('/operator/materials/' . $training->id)->assertOk()->assertSee('Buka dokumen PDF')->assertSee('Presentasi pembelajaran')->assertSee('/storage/materials/previews/materi.pdf')->assertDontSee('Administrasi pelatihan');
     $assessment = $this->get('/operator/quizzes/' . $quiz->id)->assertOk()->assertSee('Periksa alat')->assertSee('quizEngine(', false);
-    $result = $this->post('/operator/quizzes/' . $quiz->id . '/submit', ['answers' => [$quiz->questions->first()->id => 'a']])->assertOk();
+    $result = $this->post('/operator/quizzes/' . $quiz->id . '/submit', ['answers' => [$quiz->questions->first()->id => 'a']])
+        ->assertOk()
+        ->assertSee('M9 12.75 11.25 15 15 9.75', false);
     // Optional isolated fixtures for browser QA; never insert test enrollments in the local MySQL database.
     if (getenv('UI_CAPTURE_FIXTURES') === '1') {
         foreach (['material' => $material, 'assessment' => $assessment, 'result' => $result] as $name => $response) {

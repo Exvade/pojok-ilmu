@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Training;
 use App\Models\TrainingEnrollment;
 use App\Models\TrainingMaterialProgress;
+use App\Services\PresentationPreviewService;
 use App\Services\ProductTrainingProgressService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class MaterialController extends Controller
 {
-    public function show(string $trainingId, ProductTrainingProgressService $progress)
+    public function show(string $trainingId, ProductTrainingProgressService $progress, PresentationPreviewService $presentationPreview)
     {
         $user = Auth::user();
         $manpower = $user->manpower;
@@ -44,6 +45,17 @@ class MaterialController extends Controller
         if ($enrollment->status === 'enrolled') {
             $enrollment->update(['status' => 'in_progress']);
         }
+
+        $training->materials
+            ->where('tipe_media', 'pptx')
+            ->whereNull('preview_url')
+            ->each(function (TrainingMaterial $material) use ($presentationPreview): void {
+                try {
+                    $presentationPreview->generate($material);
+                } catch (\Throwable $exception) {
+                    report($exception);
+                }
+            });
 
         $completedMaterialIds = $enrollment->materialProgresses
             ->whereNotNull('completed_at')
