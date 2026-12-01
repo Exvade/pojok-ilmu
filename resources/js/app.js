@@ -1,7 +1,7 @@
 import './bootstrap';
 import Alpine from 'alpinejs';
-import * as pdfjs from 'pdfjs-dist/build/pdf.mjs';
-import pdfWorker from 'pdfjs-dist/build/pdf.worker.mjs?url';
+import * as pdfjs from 'pdfjs-dist/build/pdf';
+import pdfWorker from 'pdfjs-dist/build/pdf.worker?url';
 import Swal from 'sweetalert2';
 import { createQrCamera } from './qr-camera';
 
