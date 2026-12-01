@@ -80,15 +80,9 @@
                             <img src="{{ $mat->media_url }}" alt="Materi Gambar" class="max-h-96 rounded-lg object-contain shadow-none border border-gray-200 dark:border-gray-700">
                         </div>
                     @elseif($mat->tipe_media === 'pdf' && $mat->media_url)
-                        <x-button :href="$mat->media_url" target="_blank" rel="noopener" variant="outline">Buka dokumen PDF <x-icon name="arrow" /></x-button>
+                        <x-document-carousel :url="$mat->media_url" label="Dokumen PDF {{ $mat->judul }}" />
                     @elseif($mat->tipe_media === 'pptx' && $mat->preview_url)
-                        <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-none dark:border-gray-700 dark:bg-gray-900">
-                            <iframe title="Presentasi pembelajaran" loading="lazy" src="{{ $mat->preview_url }}" class="aspect-video w-full border-0" allowfullscreen></iframe>
-                        </div>
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <p class="text-xs text-gray-500 dark:text-gray-400">Presentasi dapat dipelajari langsung di halaman ini.</p>
-                            <x-button :href="$mat->media_url" target="_blank" rel="noopener" variant="outline" size="sm">Buka di tab baru <x-icon name="arrow" class="h-4 w-4" /></x-button>
-                        </div>
+                        <x-document-carousel :url="$mat->preview_url" label="Presentasi {{ $mat->judul }}" />
                     @elseif($mat->tipe_media === 'pptx' && $mat->media_url)
                         <p class="text-sm text-amber-700 dark:text-amber-300">Pratinjau presentasi belum tersedia.</p>
                         <x-button :href="$mat->media_url" target="_blank" rel="noopener" variant="outline">Buka di tab baru <x-icon name="arrow" /></x-button>

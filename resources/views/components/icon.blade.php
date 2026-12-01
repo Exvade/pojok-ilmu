@@ -12,6 +12,8 @@
         'trash' => 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
         'arrow' => 'M4 12h16m-6-6 6 6-6 6',
         'chevron-down' => 'm6 9 6 6 6-6',
+        'chevron-left' => 'm15 18-6-6 6-6',
+        'chevron-right' => 'm9 18 6-6-6-6',
         'filter' => 'M4 5h16M7 12h10m-7 7h4',
         'reset' => 'M3 12a9 9 0 1 0 3-6.7M3 4.5v5h5',
         'download' => 'M12 3v12m0 0 4-4m-4 4-4-4M5 21h14',

@@ -1,7 +1,11 @@
 import './bootstrap';
 import Alpine from 'alpinejs';
+import * as pdfjs from 'pdfjs-dist/build/pdf.mjs';
+import pdfWorker from 'pdfjs-dist/build/pdf.worker.mjs?url';
 import Swal from 'sweetalert2';
 import { createQrCamera } from './qr-camera';
+
+pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 window.Alpine = Alpine;
 window.Swal = Swal;
@@ -365,6 +369,68 @@ Alpine.data('quizEngine', (remainingSeconds, total) => ({
     sendQuiz() { window.showFormLoading(this.$refs.quizForm); HTMLFormElement.prototype.submit.call(this.$refs.quizForm); },
     formatTime(seconds) { return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0'); },
     destroy() { clearInterval(this.timer); }
+}));
+
+Alpine.data('documentCarousel', url => ({
+    url, pdf: null, page: 1, totalPages: 0, loading: true, rendering: false, error: '', touchStart: null, resizeObserver: null,
+    async init() {
+        try {
+            this.pdf = await pdfjs.getDocument(this.url).promise;
+            this.totalPages = this.pdf.numPages;
+            await this.render();
+            this.resizeObserver = new ResizeObserver(() => this.render());
+            this.resizeObserver.observe(this.$refs.stage);
+        } catch {
+            this.error = 'Dokumen belum dapat ditampilkan. Silakan buka di tab baru.';
+            this.loading = false;
+        }
+    },
+    async render() {
+        if (!this.pdf || this.rendering) return;
+        this.rendering = true;
+        this.loading = true;
+        try {
+            const documentPage = await this.pdf.getPage(this.page);
+            const baseViewport = documentPage.getViewport({ scale: 1 });
+            const availableWidth = Math.max(1, this.$refs.stage.clientWidth - 32);
+            const scale = Math.min(availableWidth / baseViewport.width, 1.8);
+            const viewport = documentPage.getViewport({ scale });
+            const pixelRatio = window.devicePixelRatio || 1;
+            const canvas = this.$refs.canvas;
+            canvas.width = Math.floor(viewport.width * pixelRatio);
+            canvas.height = Math.floor(viewport.height * pixelRatio);
+            canvas.style.width = `${Math.floor(viewport.width)}px`;
+            canvas.style.height = `${Math.floor(viewport.height)}px`;
+            const context = canvas.getContext('2d');
+            context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+            await documentPage.render({ canvasContext: context, viewport }).promise;
+        } catch {
+            this.error = 'Halaman dokumen belum dapat dirender.';
+        } finally {
+            this.loading = false;
+            this.rendering = false;
+        }
+    },
+    async previous() {
+        if (this.page <= 1) return;
+        this.page--;
+        await this.render();
+    },
+    async next() {
+        if (this.page >= this.totalPages) return;
+        this.page++;
+        await this.render();
+    },
+    async endTouch(event) {
+        const end = event.changedTouches[0]?.screenX;
+        if (this.touchStart === null || end === undefined) return;
+        const distance = end - this.touchStart;
+        this.touchStart = null;
+        if (Math.abs(distance) < 40) return;
+        if (distance > 0) await this.previous();
+        else await this.next();
+    },
+    destroy() { this.resizeObserver?.disconnect(); },
 }));
 Alpine.start();
 const feedback = document.getElementById('app-feedback');

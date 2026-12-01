@@ -90,14 +90,9 @@
                             <img src="{{ $mat->media_url }}" alt="Media Gambar" class="max-h-48 rounded-lg object-cover shadow-sm border border-gray-200">
                         </div>
                     @elseif($mat->tipe_media === 'pdf' && $mat->media_url)
-                        <x-button :href="$mat->media_url" target="_blank" rel="noopener" variant="outline" size="sm">Buka dokumen PDF <x-icon name="arrow" class="h-4 w-4" /></x-button>
+                        <div class="pl-9 pt-2"><x-document-carousel :url="$mat->media_url" label="Dokumen PDF {{ $mat->judul }}" /></div>
                     @elseif($mat->tipe_media === 'pptx' && $mat->preview_url)
-                        <div class="pl-9 pt-2">
-                            <div class="max-w-xl overflow-hidden rounded-lg border border-gray-200 bg-white shadow-none dark:border-gray-700 dark:bg-gray-900">
-                                <iframe title="Presentasi pembelajaran" loading="lazy" src="{{ $mat->preview_url }}" class="aspect-video w-full border-0" allowfullscreen></iframe>
-                            </div>
-                            <x-button :href="$mat->media_url" target="_blank" rel="noopener" variant="outline" size="sm" class="mt-3">Buka di tab baru <x-icon name="arrow" class="h-4 w-4" /></x-button>
-                        </div>
+                        <div class="pl-9 pt-2"><x-document-carousel :url="$mat->preview_url" label="Presentasi {{ $mat->judul }}" /></div>
                     @endif
                 </div>
             @empty
