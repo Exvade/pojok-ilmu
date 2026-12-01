@@ -81,6 +81,8 @@
                         </div>
                     @elseif($mat->tipe_media === 'pdf' && $mat->media_url)
                         <x-button :href="$mat->media_url" target="_blank" rel="noopener" variant="outline">Buka dokumen PDF <x-icon name="arrow" /></x-button>
+                    @elseif($mat->tipe_media === 'pptx' && $mat->media_url)
+                        <x-button :href="$mat->media_url" target="_blank" rel="noopener" variant="outline">Buka presentasi PPTX <x-icon name="arrow" /></x-button>
                     @endif
                 </div>
             </x-card>

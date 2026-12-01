@@ -158,7 +158,7 @@ test('material and question previews explain invalid input', function () {
 
     $this->post(route('admin.imports.store', 'materials'), ['file' => $material])->assertOk()
         ->assertSee('Urutan harus berupa angka bulat positif.')
-        ->assertSee('Kolom URL media wajib diisi untuk video, gambar, atau PDF.');
+        ->assertSee('Kolom URL media wajib diisi untuk video, gambar, PDF, atau PPTX.');
     $this->post(route('admin.imports.store', 'questions'), ['file' => $question])->assertOk()
         ->assertSee('Durasi menit harus berupa angka bulat positif.')
         ->assertSee('Kunci jawaban harus berupa satu huruf: a, b, c, atau d.');

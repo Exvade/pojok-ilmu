@@ -91,6 +91,8 @@
                         </div>
                     @elseif($mat->tipe_media === 'pdf' && $mat->media_url)
                         <x-button :href="$mat->media_url" target="_blank" rel="noopener" variant="outline" size="sm">Buka dokumen PDF <x-icon name="arrow" class="h-4 w-4" /></x-button>
+                    @elseif($mat->tipe_media === 'pptx' && $mat->media_url)
+                        <x-button :href="$mat->media_url" target="_blank" rel="noopener" variant="outline" size="sm">Buka presentasi PPTX <x-icon name="arrow" class="h-4 w-4" /></x-button>
                     @endif
                 </div>
             @empty
@@ -278,7 +280,7 @@
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" for="add-material-modal-tipe_media">Tipe Media</label>
-                <x-select-menu name="tipe_media" id="add-material-modal-tipe_media" :options="['text' => 'Teks', 'video_gdrive' => 'Video Google Drive Embed (Rekomendasi)', 'video_youtube' => 'Video YouTube Link', 'image' => 'Gambar', 'pdf' => 'Dokumen PDF']" selected="text" />
+                <x-select-menu name="tipe_media" id="add-material-modal-tipe_media" :options="['text' => 'Teks', 'video_gdrive' => 'Video Google Drive Embed (Rekomendasi)', 'video_youtube' => 'Video YouTube Link', 'image' => 'Gambar', 'pdf' => 'Dokumen PDF', 'pptx' => 'Presentasi PPTX']" selected="text" />
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" for="add-material-modal-konten_teks">Penjelasan Teks / Instruksi</label>
@@ -290,8 +292,8 @@
                 <p class="text-[11px] text-gray-400 mt-1">Gunakan link Google Drive dengan izin "Anyone with the link can view".</p>
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" for="add-material-modal-file_upload">Unggah gambar atau PDF (maksimal 5 MB)</label>
-                <x-input type="file" name="file_upload" accept="image/*,.pdf" id="add-material-modal-file_upload" />
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" for="add-material-modal-file_upload">Unggah gambar, PDF, atau PPTX (maksimal 5 MB)</label>
+                <x-input type="file" name="file_upload" accept="image/*,.pdf,.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" id="add-material-modal-file_upload" />
             </div>
             <div class="flex justify-end gap-2 pt-4">
                 <x-button type="button" @click="$dispatch('close-modal', 'add-material-modal')" variant="outline"><x-icon name="close" class="h-4 w-4" />Batal</x-button>

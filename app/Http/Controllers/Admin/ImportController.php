@@ -172,10 +172,10 @@ class ImportController extends Controller
             ],
             'materials' => [
                 'label' => 'materi pembelajaran',
-                'description' => 'Masukkan materi teks, video, gambar, atau PDF untuk sub-course yang sudah tersedia.',
+                'description' => 'Masukkan materi teks, video, gambar, PDF, atau presentasi PPTX untuk sub-course yang sudah tersedia.',
                 'headings' => ['kode_training', 'urutan', 'judul_materi', 'tipe_media', 'konten_teks', 'url_media'],
                 'samples' => [['SE-L1-01', 1, 'Pengantar Git', 'text', 'Git digunakan untuk mengelola riwayat perubahan source code.', '']],
-                'notes' => ['Tipe media: text, video_youtube, video_gdrive, image, atau pdf.', 'URL media wajib diisi untuk video, gambar, atau PDF.'],
+                'notes' => ['Tipe media: text, video_youtube, video_gdrive, image, pdf, atau pptx.', 'URL media wajib diisi untuk video, gambar, PDF, atau PPTX.'],
             ],
             'questions' => [
                 'label' => 'bank soal',
@@ -286,11 +286,11 @@ class ImportController extends Controller
             }
             if ($type === 'materials') {
                 $mediaType = $row['tipe_media'] ?? null;
-                if (filled($mediaType) && ! in_array($mediaType, ['text', 'video_youtube', 'video_gdrive', 'image', 'pdf'], true)) {
-                    $errors[] = 'Tipe media tidak valid. Pilih text, video_youtube, video_gdrive, image, atau pdf.';
+                if (filled($mediaType) && ! in_array($mediaType, ['text', 'video_youtube', 'video_gdrive', 'image', 'pdf', 'pptx'], true)) {
+                    $errors[] = 'Tipe media tidak valid. Pilih text, video_youtube, video_gdrive, image, pdf, atau pptx.';
                 }
-                if (in_array($mediaType, ['video_youtube', 'video_gdrive', 'image', 'pdf'], true) && blank($row['url_media'] ?? null)) {
-                    $errors[] = 'Kolom URL media wajib diisi untuk video, gambar, atau PDF.';
+                if (in_array($mediaType, ['video_youtube', 'video_gdrive', 'image', 'pdf', 'pptx'], true) && blank($row['url_media'] ?? null)) {
+                    $errors[] = 'Kolom URL media wajib diisi untuk video, gambar, PDF, atau PPTX.';
                 }
                 if (in_array($mediaType, ['video_youtube', 'video_gdrive'], true)
                     && filled($row['url_media'] ?? null)

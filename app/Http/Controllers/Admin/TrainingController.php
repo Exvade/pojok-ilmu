@@ -187,7 +187,7 @@ class TrainingController extends Controller
 
         $request->validate([
             'judul' => 'required|string',
-            'tipe_media' => 'required|in:text,image,video_gdrive,video_youtube,pdf',
+            'tipe_media' => 'required|in:text,image,video_gdrive,video_youtube,pdf,pptx',
             'konten_teks' => 'nullable|string',
             'media_url' => [
                 'nullable',
@@ -200,12 +200,12 @@ class TrainingController extends Controller
                     }
                 },
             ],
-            'file_upload' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+            'file_upload' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf,pptx|max:5120',
         ]);
 
         $mediaUrl = $request->media_url;
 
-        // Process File Upload if provided (Image / PDF)
+        // Process file upload if provided.
         if ($request->hasFile('file_upload')) {
             $file = $request->file('file_upload');
             $path = $file->store('materials', 'public');
