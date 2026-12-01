@@ -57,7 +57,7 @@ test('operator material and assessment pages render media and answer controls', 
     $quiz = Quiz::create(['training_id' => $training->id, 'judul' => 'Evaluasi keselamatan', 'durasi_menit' => 15, 'passing_grade' => 80]);
     QuizQuestion::create(['quiz_id' => $quiz->id, 'pertanyaan' => 'Apa langkah pertama?', 'opsi_a' => 'Periksa alat', 'opsi_b' => 'Mulai bekerja', 'opsi_c' => 'Abaikan', 'opsi_d' => 'Pulang', 'kunci_jawaban' => 'a']);
     TrainingEnrollment::create(['training_id' => $training->id, 'manpower_id' => $employee->id, 'status' => 'in_progress', 'material_completed_at' => now()]);
-    $material = $this->actingAs($user)->get('/operator/materials/' . $training->id)->assertOk()->assertSee('Buka dokumen PDF')->assertSee('Buka presentasi PPTX')->assertDontSee('Administrasi pelatihan');
+    $material = $this->actingAs($user)->get('/operator/materials/' . $training->id)->assertOk()->assertSee('Buka dokumen PDF')->assertSee('Presentasi pembelajaran')->assertSee('view.officeapps.live.com/op/embed.aspx?src=')->assertDontSee('Administrasi pelatihan');
     $assessment = $this->get('/operator/quizzes/' . $quiz->id)->assertOk()->assertSee('Periksa alat')->assertSee('quizEngine(', false);
     $result = $this->post('/operator/quizzes/' . $quiz->id . '/submit', ['answers' => [$quiz->questions->first()->id => 'a']])->assertOk();
     // Optional isolated fixtures for browser QA; never insert test enrollments in the local MySQL database.

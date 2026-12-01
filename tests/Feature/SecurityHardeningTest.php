@@ -27,6 +27,13 @@ test('model materi dan soal tidak memakai URL fallback yang tidak tepercaya', fu
         ->and($question->embed_url)->toBeNull();
 });
 
+test('materi PPTX menggunakan Microsoft Office Viewer dengan URL presentasi yang dikodekan', function () {
+    $material = new TrainingMaterial(['tipe_media' => 'pptx', 'media_url' => '/storage/materials/panduan kerja.pptx']);
+
+    expect($material->presentation_embed_url)
+        ->toBe('https://view.officeapps.live.com/op/embed.aspx?src=http%3A%2F%2Fpojok-ilmu.test%2Fstorage%2Fmaterials%2Fpanduan%20kerja.pptx');
+});
+
 test('login dan pemindaian dibatasi setelah lima percobaan per menit', function () {
     $identity = 'NIK-RATE-LIMIT-' . fake()->uuid();
 

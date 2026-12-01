@@ -81,8 +81,14 @@
                         </div>
                     @elseif($mat->tipe_media === 'pdf' && $mat->media_url)
                         <x-button :href="$mat->media_url" target="_blank" rel="noopener" variant="outline">Buka dokumen PDF <x-icon name="arrow" /></x-button>
-                    @elseif($mat->tipe_media === 'pptx' && $mat->media_url)
-                        <x-button :href="$mat->media_url" target="_blank" rel="noopener" variant="outline">Buka presentasi PPTX <x-icon name="arrow" /></x-button>
+                    @elseif($mat->tipe_media === 'pptx' && $mat->presentation_embed_url)
+                        <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-none dark:border-gray-700 dark:bg-gray-900">
+                            <iframe title="Presentasi pembelajaran" loading="lazy" src="{{ $mat->presentation_embed_url }}" class="aspect-video w-full border-0" allowfullscreen></iframe>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Presentasi dapat dipelajari langsung di halaman ini.</p>
+                            <x-button :href="$mat->media_url" target="_blank" rel="noopener" variant="outline" size="sm">Buka di tab baru <x-icon name="arrow" class="h-4 w-4" /></x-button>
+                        </div>
                     @endif
                 </div>
             </x-card>
