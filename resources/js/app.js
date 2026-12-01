@@ -372,7 +372,7 @@ Alpine.data('quizEngine', (remainingSeconds, total) => ({
 }));
 
 Alpine.data('documentCarousel', url => ({
-    url, pdf: null, page: 1, totalPages: 0, loading: true, rendering: false, error: '', touchStart: null, resizeObserver: null,
+    url, pdf: null, page: 1, totalPages: 0, loading: true, rendering: false, error: '', nativeViewer: false, touchStart: null, resizeObserver: null,
     async init() {
         try {
             this.pdf = await pdfjs.getDocument(this.url).promise;
@@ -380,7 +380,8 @@ Alpine.data('documentCarousel', url => ({
             await this.render();
             this.resizeObserver = new ResizeObserver(() => this.render());
             this.resizeObserver.observe(this.$refs.stage);
-        } catch {
+        } catch (error) {
+            console.error('Pratinjau dokumen gagal dimuat:', error);
             this.error = 'Dokumen belum dapat ditampilkan. Silakan buka di tab baru.';
             this.loading = false;
         }
@@ -404,8 +405,10 @@ Alpine.data('documentCarousel', url => ({
             const context = canvas.getContext('2d');
             context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
             await documentPage.render({ canvasContext: context, viewport }).promise;
-        } catch {
-            this.error = 'Halaman dokumen belum dapat dirender.';
+        } catch (error) {
+            console.error('Halaman dokumen gagal dirender:', error);
+            this.nativeViewer = true;
+            this.error = '';
         } finally {
             this.loading = false;
             this.rendering = false;
