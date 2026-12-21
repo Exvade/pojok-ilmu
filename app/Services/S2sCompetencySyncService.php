@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Jobs\SendS2sCompetency;
 use App\Models\S2sCompetencySync;
+use App\Models\Training;
 use App\Models\TrainingEnrollment;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -11,6 +12,8 @@ use RuntimeException;
 
 class S2sCompetencySyncService
 {
+    private const STAGE_BLOCKED_MESSAGE = 'Training bertahap belum dikirim ke S2S sampai S2S mendukung kompetensi per tahap proses.';
+
     public function queueApprovedEnrollment(string $enrollmentId): void
     {
         $enrollment = TrainingEnrollment::query()
@@ -20,6 +23,8 @@ class S2sCompetencySyncService
         if ($enrollment->status !== 'passed' || $enrollment->ojt_status !== 'approved' || ! $enrollment->manpower || ! $enrollment->training) {
             return;
         }
+
+        $stageBlocked = $this->isStageBlocked($enrollment->training);
 
         foreach ($enrollment->training->s2sProducts as $product) {
             $sync = S2sCompetencySync::query()->firstOrCreate(
@@ -31,11 +36,12 @@ class S2sCompetencySyncService
                     'judul_training' => $enrollment->training->judul,
                     'level' => $enrollment->training->level,
                     'idempotency_key' => (string) Str::uuid(),
-                    'status' => $this->isEnabled() ? 'queued' : 'disabled',
+                    'status' => $this->isEnabled() && ! $stageBlocked ? 'queued' : 'disabled',
+                    'last_error' => $stageBlocked ? self::STAGE_BLOCKED_MESSAGE : null,
                 ],
             );
 
-            if ($this->isEnabled() && $sync->status !== 'succeeded') {
+            if ($this->isEnabled() && ! $stageBlocked && $sync->status !== 'succeeded') {
                 $sync->forceFill(['status' => 'queued', 'last_error' => null])->save();
                 SendS2sCompetency::dispatch($sync->id);
             }
@@ -52,6 +58,10 @@ class S2sCompetencySyncService
             return;
         }
 
+        if ($this->isStageBlocked($sync->enrollment?->training)) {
+            throw new RuntimeException(self::STAGE_BLOCKED_MESSAGE);
+        }
+
         $sync->forceFill(['status' => 'queued', 'last_error' => null])->save();
         SendS2sCompetency::dispatch($sync->id);
     }
@@ -62,6 +72,12 @@ class S2sCompetencySyncService
 
         if (! $this->isEnabled()) {
             $sync->forceFill(['status' => 'disabled', 'last_error' => 'Pengiriman dinonaktifkan oleh konfigurasi lingkungan.'])->save();
+
+            return;
+        }
+
+        if ($this->isStageBlocked($sync->enrollment?->training)) {
+            $sync->forceFill(['status' => 'disabled', 'last_error' => self::STAGE_BLOCKED_MESSAGE])->save();
 
             return;
         }
@@ -87,6 +103,7 @@ class S2sCompetencySyncService
                 'status' => 'kompeten',
                 'kode_training' => $sync->kode_training,
                 'judul_training' => $sync->judul_training,
+                ...($sync->enrollment?->training?->proses ? ['proses' => $sync->enrollment->training->proses] : []),
                 'kompeten_pada' => $sync->enrollment?->ojt_assessed_at?->toIso8601String() ?? now()->toIso8601String(),
                 'sumber' => 'pojok-ilmu',
             ]);
@@ -117,6 +134,11 @@ class S2sCompetencySyncService
         if (in_array($response->status(), [429, 500, 502, 503, 504], true)) {
             throw new RuntimeException($message);
         }
+    }
+
+    private function isStageBlocked(?Training $training): bool
+    {
+        return $training?->proses !== null && ! config('services.s2s.stage_sync_enabled');
     }
 
     private function isEnabled(): bool

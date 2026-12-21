@@ -25,6 +25,17 @@ class Training extends BaseModel
     /** Acceptance level paling rendah yang boleh ditetapkan pada training. */
     public const MIN_ACCEPTANCE_LEVEL = 2;
 
+    /**
+     * Tahap proses yang dapat dipilih. Kunci disimpan di kolom `proses`; training tanpa tahapan (misalnya Kaizen) dikosongkan.
+     *
+     * @var array<string, array{label: string, suffix: string}>
+     */
+    public const STAGES = [
+        'receiving' => ['label' => 'Receiving', 'suffix' => 'RCV'],
+        'production' => ['label' => 'Production', 'suffix' => 'PRD'],
+        'finish_goods' => ['label' => 'Finish Goods', 'suffix' => 'FG'],
+    ];
+
     protected $table = 'trainings';
 
     protected static function booted(): void
@@ -63,6 +74,21 @@ class Training extends BaseModel
         return $query
             ->where($query->qualifyColumn('plant'), PlantContext::plantForWrite())
             ->where($query->qualifyColumn('kode_training'), $code);
+    }
+
+    public function stageLabel(): ?string
+    {
+        return self::STAGES[$this->proses]['label'] ?? null;
+    }
+
+    /**
+     * Label tahap untuk lencana, kecuali judul training sudah memuat nama tahapnya.
+     */
+    public function stageBadgeLabel(): ?string
+    {
+        $label = $this->stageLabel();
+
+        return $label !== null && ! Str::contains((string) $this->judul, $label, ignoreCase: true) ? $label : null;
     }
 
     /**
