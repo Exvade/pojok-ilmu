@@ -9,6 +9,7 @@ use App\Services\ActivityLogger;
 use App\Services\PlantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class RoleController extends Controller
 {
@@ -40,7 +41,10 @@ class RoleController extends Controller
 
         abort_if($manpower->user?->is_superadmin, 403, 'Superadmin tidak dapat diubah melalui halaman ini.');
 
-        return view('admin.roles.edit', compact('manpower'));
+        $plantOptions = PlantContext::isMultiPlant() ? PlantContext::activePlants() : [];
+        $selectedPlants = $manpower->user?->plantIds() ?: [PlantContext::plantForManpower($manpower)];
+
+        return view('admin.roles.edit', compact('manpower', 'plantOptions', 'selectedPlants'));
     }
 
     public function update(Request $request, MManpower $manpower)
@@ -53,12 +57,22 @@ class RoleController extends Controller
             'can_manage_curriculum' => 'nullable|boolean',
             'can_assess_ojt' => 'nullable|boolean',
             'password' => 'nullable|string|min:8|max:255',
+            'plants' => ['nullable', 'array'],
+            'plants.*' => ['integer', Rule::in(PlantContext::activePlants())],
+        ], [
+            'plants.*.in' => 'Plant yang dipilih tidak termasuk plant aktif.',
         ]);
 
         $competency = $request->boolean('can_manage_competency');
         $curriculum = $request->boolean('can_manage_curriculum');
         $ojtAssessor = $request->boolean('can_assess_ojt');
         $hasAccess = $competency || $curriculum || $ojtAssessor;
+        $selectedPlants = collect($data['plants'] ?? [])->map(fn (mixed $plant): int => (int) $plant)->unique()->sort()->values()->all();
+
+        if ($hasAccess && PlantContext::isMultiPlant() && $selectedPlants === []) {
+            return back()->withErrors(['plants' => 'Pilih minimal satu plant untuk pengelola.'])->withInput();
+        }
+
         $user = User::withTrashed()->firstOrNew(['user_id' => $manpower->mp_id]);
         $before = [
             'competency' => (bool) $user->can_manage_competency,
@@ -88,7 +102,13 @@ class RoleController extends Controller
 
         $user->save();
 
-        if ($hasAccess && ! $user->plants()->exists()) {
+        if ($hasAccess && PlantContext::isMultiPlant()) {
+            $user->plants()->whereNotIn('plant', $selectedPlants)->delete();
+
+            foreach ($selectedPlants as $plant) {
+                $user->plants()->firstOrCreate(['plant' => $plant]);
+            }
+        } elseif ($hasAccess && ! $user->plants()->exists()) {
             $user->plants()->create(['plant' => PlantContext::plantForManpower($manpower)]);
         }
 
@@ -96,7 +116,7 @@ class RoleController extends Controller
             'manpower_name' => $manpower->nama,
             'manpower_nik' => $manpower->nik,
             'before' => $before,
-            'after' => ['competency' => $competency, 'curriculum' => $curriculum, 'ojt' => $ojtAssessor],
+            'after' => ['competency' => $competency, 'curriculum' => $curriculum, 'ojt' => $ojtAssessor, 'plants' => $user->plantIds()],
         ], $request->user());
 
         return redirect()->route('admin.roles.index')->with('success', $hasAccess

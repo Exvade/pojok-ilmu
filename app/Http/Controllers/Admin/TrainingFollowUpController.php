@@ -15,7 +15,8 @@ class TrainingFollowUpController extends Controller
     public function index(): View
     {
         $base = TrainingEnrollment::query()
-            ->whereHas('manpower', fn (Builder $manpower) => $manpower->where('status', true)->whereNotNull('haris_synced_at'))
+            ->whereHas('training')
+            ->whereHas('manpower', fn (Builder $manpower) => $manpower->forActivePlant()->where('status', true)->whereNotNull('haris_synced_at'))
             ->with(['manpower', 'training']);
 
         $groups = [
