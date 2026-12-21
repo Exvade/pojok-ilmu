@@ -61,12 +61,12 @@ Route::middleware(['auth', 'admin', 'active-plant'])->prefix('admin')->name('adm
     Route::get('/manpower/{id}/training-profile', [SkillMatrixController::class, 'showManpower'])->middleware('management-permission:competency')->name('manpower.training-profile');
     Route::get('/imports/assignments', [ImportController::class, 'createAssignments'])->middleware('management-permission:training')->name('assignments.import');
     Route::get('/imports/assignments/template', [ImportController::class, 'assignmentTemplate'])->middleware('management-permission:training')->name('assignments.template');
-    Route::post('/imports/assignments', [ImportController::class, 'storeAssignments'])->middleware('management-permission:training')->name('assignments.import.store');
-    Route::post('/imports/assignments/confirm', [ImportController::class, 'confirmAssignments'])->middleware('management-permission:training')->name('assignments.import.confirm');
+    Route::post('/imports/assignments', [ImportController::class, 'storeAssignments'])->middleware(['specific-plant', 'management-permission:training'])->name('assignments.import.store');
+    Route::post('/imports/assignments/confirm', [ImportController::class, 'confirmAssignments'])->middleware(['specific-plant', 'management-permission:training'])->name('assignments.import.confirm');
     Route::get('/imports/{type}', [ImportController::class, 'create'])->middleware('management-permission:curriculum')->name('imports.create');
     Route::get('/imports/{type}/template', [ImportController::class, 'template'])->middleware('management-permission:curriculum')->name('imports.template');
-    Route::post('/imports/{type}', [ImportController::class, 'store'])->middleware('management-permission:curriculum')->name('imports.store');
-    Route::post('/imports/{type}/confirm', [ImportController::class, 'confirm'])->middleware('management-permission:curriculum')->name('imports.confirm');
+    Route::post('/imports/{type}', [ImportController::class, 'store'])->middleware(['specific-plant', 'management-permission:curriculum'])->name('imports.store');
+    Route::post('/imports/{type}/confirm', [ImportController::class, 'confirm'])->middleware(['specific-plant', 'management-permission:curriculum'])->name('imports.confirm');
     Route::get('/product-assignments/{training}/history', [ProductAssignmentController::class, 'history'])->middleware('management-permission:competency')->name('product-assignments.history');
     Route::post('/product-assignments', [ProductAssignmentController::class, 'store'])->middleware('management-permission:competency')->name('product-assignments.store');
     Route::get('/training-reports', [TrainingReportController::class, 'index'])->middleware('management-permission:competency')->name('training-reports.index');
@@ -87,8 +87,8 @@ Route::middleware(['auth', 'admin', 'active-plant'])->prefix('admin')->name('adm
     Route::get('/trainings', [TrainingController::class, 'index'])->middleware('management-permission:training')->name('trainings.index');
     Route::get('/trainings/import-participants', [ImportController::class, 'createAssignments'])->middleware('management-permission:training')->name('trainings.participants.import');
     Route::get('/trainings/import-participants/template', [ImportController::class, 'assignmentTemplate'])->middleware('management-permission:training')->name('trainings.participants.template');
-    Route::post('/trainings/import-participants', [ImportController::class, 'storeAssignments'])->middleware('management-permission:training')->name('trainings.participants.import.store');
-    Route::post('/trainings/import-participants/confirm', [ImportController::class, 'confirmAssignments'])->middleware('management-permission:training')->name('trainings.participants.import.confirm');
+    Route::post('/trainings/import-participants', [ImportController::class, 'storeAssignments'])->middleware(['specific-plant', 'management-permission:training'])->name('trainings.participants.import.store');
+    Route::post('/trainings/import-participants/confirm', [ImportController::class, 'confirmAssignments'])->middleware(['specific-plant', 'management-permission:training'])->name('trainings.participants.import.confirm');
     Route::get('/s2s-products', [S2sProductController::class, 'index'])->middleware('management-permission:curriculum')->name('s2s-products.index');
     Route::get('/s2s-product-mapping-audit', [S2sProductMappingAuditController::class, 'index'])->middleware('management-permission:curriculum')->name('s2s-product-mapping-audit.index');
     Route::post('/s2s-product-mapping-audit/{training}/products', [S2sProductMappingAuditController::class, 'attach'])->middleware('management-permission:curriculum')->name('s2s-product-mapping-audit.attach');
@@ -97,7 +97,7 @@ Route::middleware(['auth', 'admin', 'active-plant'])->prefix('admin')->name('adm
     Route::get('/s2s-competency-syncs', [S2sCompetencySyncController::class, 'index'])->middleware('management-permission:competency')->name('s2s-competency-syncs.index');
     Route::post('/s2s-competency-syncs/{sync}/retry', [S2sCompetencySyncController::class, 'retry'])->middleware('management-permission:competency')->name('s2s-competency-syncs.retry');
     Route::get('/training-audit', [TrainingAuditController::class, 'index'])->middleware('management-permission:curriculum')->name('training-audit.index');
-    Route::post('/trainings', [TrainingController::class, 'store'])->middleware('management-permission:curriculum')->name('trainings.store');
+    Route::post('/trainings', [TrainingController::class, 'store'])->middleware(['specific-plant', 'management-permission:curriculum'])->name('trainings.store');
     Route::get('/trainings/{training}/participants', [ProductAssignmentController::class, 'edit'])->middleware('management-permission:training')->name('trainings.participants.edit');
     Route::post('/trainings/{training}/participants', [ProductAssignmentController::class, 'storeForTraining'])->middleware('management-permission:training')->name('trainings.participants.store');
     Route::get('/trainings/{training}/assignment-history', [ProductAssignmentController::class, 'history'])->middleware('management-permission:training')->name('trainings.participants.history');
@@ -123,6 +123,7 @@ Route::middleware(['auth', 'admin', 'active-plant'])->prefix('admin')->name('adm
     Route::get('/haris-sync', [HarisSyncController::class, 'index'])->middleware('management-permission:superadmin')->name('haris-sync.index');
     Route::post('/haris-sync', [HarisSyncController::class, 'store'])->middleware('management-permission:superadmin')->name('haris-sync.store');
     Route::get('/haris-data-quality', [HarisDataQualityController::class, 'index'])->middleware('management-permission:superadmin')->name('haris-data-quality.index');
+    Route::get('/haris-data-quality/export', [HarisDataQualityController::class, 'export'])->middleware('management-permission:superadmin')->name('haris-data-quality.export');
 });
 
 // Operator Portal Routes

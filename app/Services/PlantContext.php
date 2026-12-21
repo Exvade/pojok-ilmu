@@ -48,6 +48,14 @@ class PlantContext
         return is_numeric($activePlant) ? (int) $activePlant : null;
     }
 
+    /**
+     * Benar bila aplikasi multi-plant dan sesi belum memilih plant tertentu (mode "Semua plant").
+     */
+    public static function requiresSpecificPlant(): bool
+    {
+        return self::isMultiPlant() && ! is_numeric(session('active_plant'));
+    }
+
     public static function plantForWrite(): int
     {
         $activePlant = session('active_plant');
