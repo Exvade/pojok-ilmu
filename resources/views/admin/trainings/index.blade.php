@@ -188,7 +188,14 @@
     </div>
 
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        @forelse($trainings as $training)
+        @forelse($trainingGroups as $trainingGroup)
+            @if($trainingGroup['is_stage_group'])
+                <div class="md:col-span-2 xl:col-span-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 dark:border-blue-900 dark:bg-blue-950/30" data-training-group="{{ $trainingGroup['key'] }}">
+                    <div><p class="text-sm font-semibold text-blue-900 dark:text-blue-100">{{ $trainingGroup['title'] }}</p><p class="mt-0.5 text-xs text-blue-800 dark:text-blue-200"><span class="font-mono">{{ $trainingGroup['key'] }}</span> · {{ $trainingGroup['members']->count() }} tahap: {{ $trainingGroup['members']->map(fn ($member) => $member->stageLabel())->implode(', ') }} · {{ $trainingGroup['members']->sum('enrollments_count') }} penugasan</p></div>
+                    @if(auth()->user()->canManageTraining())<x-button :href="route('admin.trainings.group-participants.edit', $trainingGroup['key'])" variant="outline" size="sm"><x-icon name="user" class="h-4 w-4" />Tugaskan massal</x-button>@endif
+                </div>
+            @endif
+            @foreach($trainingGroup['members'] as $training)
             @php($trainingDepartments = $training->departmentList())
             @php($readinessIssues = $training->readinessIssues())
             <x-card class="flex flex-col" data-training-card="{{ $training->kode_training }}">
@@ -222,6 +229,7 @@
                     <div class="flex justify-end gap-2 pt-2"><x-button type="button" variant="outline" @click="$dispatch('close-modal', 'edit-training-{{ $training->id }}')"><x-icon name="close" class="h-4 w-4" />Batal</x-button><x-button type="submit"><x-icon name="save" class="h-4 w-4" />Simpan perubahan</x-button></div>
                 </form>
             </x-modal>
+            @endforeach
         @empty
             <div class="md:col-span-2 xl:col-span-3">@if($search !== '')<x-empty-state title="Training tidak ditemukan" description="Coba gunakan kata kunci dari kode, judul, atau departemen training." />@elseif($showNotReadyOnly)<x-empty-state title="Semua training sudah siap" description="Setiap training sudah memiliki materi dan post-test berisi soal." />@else<x-empty-state title="Belum ada training" description="Tambahkan training pertama untuk memulai penyusunan materi." />@endif</div>
         @endforelse

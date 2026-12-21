@@ -189,3 +189,74 @@ test('kompetensi training tanpa tahap tetap dikirim seperti biasa tanpa field pr
     app(S2sCompetencySyncService::class)->send($sync->id);
     Http::assertSent(fn ($request): bool => ! isset($request['proses']));
 });
+
+test('daftar training mengelompokkan tahap dalam satu part dengan urutan tahap', function () {
+    tahapTraining('BOX-FG', 'finish_goods', 'BOX BATTERY - Finish Goods');
+    tahapTraining('BOX-L2-FG', 'finish_goods', 'BOX BATTERY L2 - Finish Goods');
+    tahapTraining('BOX-RCV', 'receiving', 'BOX BATTERY - Receiving');
+    tahapTraining('KAIZEN', null, 'Kaizen');
+
+    $this->actingAs(tahapAdmin())->get('/admin/trainings')->assertOk()
+        ->assertSee('data-training-group="BOX"', false)
+        ->assertDontSee('data-training-group="BOX-L2"', false)
+        ->assertDontSee('data-training-group="KAIZEN"', false)
+        ->assertSee('2 tahap: Receiving, Finish Goods')
+        ->assertSeeInOrder(['data-training-card="BOX-RCV"', 'data-training-card="BOX-FG"', 'data-training-card="BOX-L2-FG"'], false);
+});
+
+/** @return array{0: Training, 1: Training, 2: MManpower, 3: MManpower} */
+function tahapGrupDenganOperator(): array
+{
+    $rcv = tahapTraining('BOX-RCV', 'receiving', 'BOX BATTERY - Receiving');
+    $fg = tahapTraining('BOX-FG', 'finish_goods', 'BOX BATTERY - Finish Goods');
+    $make = fn (string $nik): MManpower => MManpower::create(['mp_id' => $nik, 'nik' => $nik, 'nama' => 'Operator ' . $nik, 'departemen' => 'PRODUKSI', 'bagian' => 'OPERATOR', 'status' => true, 'haris_synced_at' => now()]);
+
+    return [$rcv, $fg, $make('OP-A'), $make('OP-B')];
+}
+
+test('penugasan massal menambah peserta hanya pada tahap terpilih tanpa membatalkan peserta lama', function () {
+    [$rcv, $fg, $operatorA, $operatorB] = tahapGrupDenganOperator();
+    $manager = User::create(['user_id' => 'LEADER-MASSAL', 'name' => 'Leader', 'role' => 2, 'can_manage_competency' => true]);
+    TrainingEnrollment::create(['training_id' => $fg->id, 'manpower_id' => $operatorB->id, 'status' => 'enrolled', 'ojt_status' => 'not_started']);
+
+    $this->actingAs($manager)->get('/admin/trainings/groups/BOX/participants')->assertOk()
+        ->assertSee('Penugasan massal')->assertSee('OP-A')->assertSee('Sudah ditugaskan: Finish Goods');
+
+    $this->post('/admin/trainings/groups/BOX/participants', ['training_ids' => [$fg->id], 'manpower_ids' => [$operatorA->id], 'reason' => 'Operator FG lini A'])
+        ->assertSessionHasNoErrors()->assertSessionHas('success');
+
+    expect(TrainingEnrollment::where('training_id', $fg->id)->pluck('manpower_id')->sort()->values()->all())->toBe([$operatorA->id, $operatorB->id])
+        ->and(TrainingEnrollment::where('training_id', $rcv->id)->count())->toBe(0);
+
+    $this->post('/admin/trainings/groups/BOX/participants', ['training_ids' => [$rcv->id, $fg->id], 'manpower_ids' => [$operatorA->id, $operatorB->id]])
+        ->assertSessionHasNoErrors();
+
+    expect(TrainingEnrollment::where('training_id', $rcv->id)->count())->toBe(2)
+        ->and(TrainingEnrollment::where('training_id', $fg->id)->count())->toBe(2);
+});
+
+test('penugasan massal menolak input tidak valid dan grup yang tidak ada', function () {
+    [$rcv, , $operatorA] = tahapGrupDenganOperator();
+    $lain = tahapTraining('LAIN-RCV', 'receiving', 'Part lain - Receiving');
+
+    $this->actingAs(tahapAdmin())->post('/admin/trainings/groups/BOX/participants', ['manpower_ids' => [$operatorA->id]])->assertSessionHasErrors('training_ids');
+    $this->post('/admin/trainings/groups/BOX/participants', ['training_ids' => [$rcv->id]])->assertSessionHasErrors('manpower_ids');
+    $this->post('/admin/trainings/groups/BOX/participants', ['training_ids' => [$lain->id], 'manpower_ids' => [$operatorA->id]])->assertSessionHasErrors('training_ids.0');
+
+    $this->get('/admin/trainings/groups/TIDAK-ADA/participants')->assertNotFound();
+    expect(TrainingEnrollment::count())->toBe(0);
+});
+
+test('penugasan massal menolak manpower dari plant lain pada aplikasi multi-plant', function () {
+    config(['app.active_plants' => [1, 3]]);
+    [, $fg] = tahapGrupDenganOperator();
+    $fg->forceFill(['plant' => 3])->saveQuietly();
+    Training::withoutGlobalScopes()->where('kode_training', 'BOX-RCV')->update(['plant' => 3]);
+    $manpowerLain = MManpower::create(['mp_id' => 'OP-CKR', 'nik' => 'OP-CKR', 'nama' => 'Operator CKR', 'departemen' => 'PRODUKSI', 'bagian' => 'OPERATOR', 'status' => true, 'haris_synced_at' => now(), 'haris_plant_id' => '1']);
+
+    $this->actingAs(tahapAdmin())->withSession(['active_plant' => 3])
+        ->post('/admin/trainings/groups/BOX/participants', ['training_ids' => [$fg->id], 'manpower_ids' => [$manpowerLain->id]])
+        ->assertSessionHasErrors('manpower_ids');
+
+    expect(TrainingEnrollment::count())->toBe(0);
+});

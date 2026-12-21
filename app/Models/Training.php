@@ -76,6 +76,27 @@ class Training extends BaseModel
             ->where($query->qualifyColumn('kode_training'), $code);
     }
 
+    /**
+     * Kunci grup part: kode dasar tanpa akhiran tahap (RCV, PRD, FG) bagi training bertahap, atau kode training itu sendiri.
+     */
+    public function groupKey(): string
+    {
+        $code = (string) $this->kode_training;
+        $suffix = '-' . (self::STAGES[$this->proses]['suffix'] ?? '');
+
+        return $this->proses !== null && $suffix !== '-' && str_ends_with($code, $suffix) && strlen($code) > strlen($suffix)
+            ? substr($code, 0, -strlen($suffix))
+            : $code;
+    }
+
+    /** Training bertahap yang membentuk satu grup part dengan kode dasar tertentu. */
+    public function scopeInStageGroup(Builder $query, string $groupKey): Builder
+    {
+        return $query
+            ->whereNotNull($query->qualifyColumn('proses'))
+            ->whereIn($query->qualifyColumn('kode_training'), collect(self::STAGES)->map(fn (array $stage): string => $groupKey . '-' . $stage['suffix'])->values()->all());
+    }
+
     public function stageLabel(): ?string
     {
         return self::STAGES[$this->proses]['label'] ?? null;

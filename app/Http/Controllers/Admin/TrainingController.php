@@ -14,8 +14,10 @@ use App\Services\TrainingAssignmentService;
 use App\Support\TrustedMediaUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Throwable;
 
@@ -79,7 +81,24 @@ class TrainingController extends Controller
             $trainings = $trainings->reject(fn (Training $training): bool => $training->isReady())->values();
         }
 
-        return view('admin.trainings.index', compact('trainings', 'departments', 'productOptions', 'manpowerOptions', 'totalTrainingCount', 'notReadyCount', 'showNotReadyOnly', 'search', 'stageFilter'));
+        $trainingGroups = $trainings
+            ->groupBy(fn (Training $training): string => $training->groupKey())
+            ->map(function (Collection $members, string|int $key): array {
+                $stageOrder = array_keys(Training::STAGES);
+                $members = $members->sortBy(fn (Training $training): int => (int) array_search($training->proses, $stageOrder, true))->values();
+                $isStageGroup = $members->count() > 1 && $members->every(fn (Training $training): bool => $training->proses !== null);
+                $first = $members->first();
+
+                return [
+                    'key' => (string) $key,
+                    'is_stage_group' => $isStageGroup,
+                    'title' => $isStageGroup ? Str::chopEnd((string) $first->judul, ' - ' . $first->stageLabel()) : $first->judul,
+                    'members' => $members,
+                ];
+            })
+            ->values();
+
+        return view('admin.trainings.index', compact('trainings', 'trainingGroups', 'departments', 'productOptions', 'manpowerOptions', 'totalTrainingCount', 'notReadyCount', 'showNotReadyOnly', 'search', 'stageFilter'));
     }
 
     public function store(Request $request)

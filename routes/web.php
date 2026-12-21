@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ActivePlantController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\DepartmentAliasController;
+use App\Http\Controllers\Admin\GroupAssignmentController;
 use App\Http\Controllers\Admin\HarisDataQualityController;
 use App\Http\Controllers\Admin\HarisSyncController;
 use App\Http\Controllers\Admin\ImportController;
@@ -98,6 +99,8 @@ Route::middleware(['auth', 'admin', 'active-plant'])->prefix('admin')->name('adm
     Route::post('/s2s-competency-syncs/{sync}/retry', [S2sCompetencySyncController::class, 'retry'])->middleware('management-permission:competency')->name('s2s-competency-syncs.retry');
     Route::get('/training-audit', [TrainingAuditController::class, 'index'])->middleware('management-permission:curriculum')->name('training-audit.index');
     Route::post('/trainings', [TrainingController::class, 'store'])->middleware(['specific-plant', 'management-permission:curriculum'])->name('trainings.store');
+    Route::get('/trainings/groups/{group}/participants', [GroupAssignmentController::class, 'edit'])->where('group', '[A-Za-z0-9._\-]+')->middleware('management-permission:training')->name('trainings.group-participants.edit');
+    Route::post('/trainings/groups/{group}/participants', [GroupAssignmentController::class, 'store'])->where('group', '[A-Za-z0-9._\-]+')->middleware('management-permission:training')->name('trainings.group-participants.store');
     Route::get('/trainings/{training}/participants', [ProductAssignmentController::class, 'edit'])->middleware('management-permission:training')->name('trainings.participants.edit');
     Route::post('/trainings/{training}/participants', [ProductAssignmentController::class, 'storeForTraining'])->middleware('management-permission:training')->name('trainings.participants.store');
     Route::get('/trainings/{training}/assignment-history', [ProductAssignmentController::class, 'history'])->middleware('management-permission:training')->name('trainings.participants.history');
