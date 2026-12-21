@@ -25,6 +25,17 @@ class Training extends BaseModel
     /** Acceptance level paling rendah yang boleh ditetapkan pada training. */
     public const MIN_ACCEPTANCE_LEVEL = 2;
 
+    /**
+     * Tahap proses yang dapat dipilih. Kunci disimpan di kolom `proses`; training tanpa tahapan (misalnya Kaizen) dikosongkan.
+     *
+     * @var array<string, array{label: string, suffix: string}>
+     */
+    public const STAGES = [
+        'receiving' => ['label' => 'Receiving', 'suffix' => 'RCV'],
+        'production' => ['label' => 'Production', 'suffix' => 'PRD'],
+        'finish_goods' => ['label' => 'Finish Goods', 'suffix' => 'FG'],
+    ];
+
     protected $table = 'trainings';
 
     protected static function booted(): void
@@ -63,6 +74,42 @@ class Training extends BaseModel
         return $query
             ->where($query->qualifyColumn('plant'), PlantContext::plantForWrite())
             ->where($query->qualifyColumn('kode_training'), $code);
+    }
+
+    /**
+     * Kunci grup part: kode dasar tanpa akhiran tahap (RCV, PRD, FG) bagi training bertahap, atau kode training itu sendiri.
+     */
+    public function groupKey(): string
+    {
+        $code = (string) $this->kode_training;
+        $suffix = '-' . (self::STAGES[$this->proses]['suffix'] ?? '');
+
+        return $this->proses !== null && $suffix !== '-' && str_ends_with($code, $suffix) && strlen($code) > strlen($suffix)
+            ? substr($code, 0, -strlen($suffix))
+            : $code;
+    }
+
+    /** Training bertahap yang membentuk satu grup part dengan kode dasar tertentu. */
+    public function scopeInStageGroup(Builder $query, string $groupKey): Builder
+    {
+        return $query
+            ->whereNotNull($query->qualifyColumn('proses'))
+            ->whereIn($query->qualifyColumn('kode_training'), collect(self::STAGES)->map(fn (array $stage): string => $groupKey . '-' . $stage['suffix'])->values()->all());
+    }
+
+    public function stageLabel(): ?string
+    {
+        return self::STAGES[$this->proses]['label'] ?? null;
+    }
+
+    /**
+     * Label tahap untuk lencana, kecuali judul training sudah memuat nama tahapnya.
+     */
+    public function stageBadgeLabel(): ?string
+    {
+        $label = $this->stageLabel();
+
+        return $label !== null && ! Str::contains((string) $this->judul, $label, ignoreCase: true) ? $label : null;
     }
 
     /**

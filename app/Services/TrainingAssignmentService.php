@@ -18,6 +18,12 @@ class TrainingAssignmentService
     /** @param array<int, int|string> $requestedManpowerIds */
     public function sync(Training $training, array $requestedManpowerIds, ?string $reason, User $actor): void
     {
+        $this->assignManpowers($training, $requestedManpowerIds, $reason, $actor, cancelMissing: true);
+    }
+
+    /** @param array<int, int|string> $requestedManpowerIds */
+    private function assignManpowers(Training $training, array $requestedManpowerIds, ?string $reason, User $actor, bool $cancelMissing): void
+    {
         $requestedManpowerIds = array_values(array_unique(array_map('intval', $requestedManpowerIds)));
         $manpowers = MManpower::query()->forActivePlant()->whereIn('id', $requestedManpowerIds)
             ->where('status', true)->whereNotNull('haris_synced_at')->get();
@@ -29,16 +35,26 @@ class TrainingAssignmentService
             ]);
         }
 
-        DB::transaction(function () use ($training, $manpowers, $validManpowerIds, $reason, $actor): void {
+        DB::transaction(function () use ($training, $manpowers, $validManpowerIds, $reason, $actor, $cancelMissing): void {
             $this->includeParticipantDepartments($training, $manpowers);
-            $this->syncRecords($training, $validManpowerIds, $reason, $actor);
+            $this->syncRecords($training, $validManpowerIds, $reason, $actor, $cancelMissing);
         });
     }
 
-    /** @param array<int, int> $validManpowerIds */
-    private function syncRecords(Training $training, array $validManpowerIds, ?string $reason, User $actor): void
+    /**
+     * Menambahkan peserta ke training tanpa membatalkan peserta yang sudah ada, dipakai untuk penugasan massal.
+     *
+     * @param  array<int, int|string>  $requestedManpowerIds
+     */
+    public function addParticipants(Training $training, array $requestedManpowerIds, ?string $reason, User $actor): void
     {
-        $canceled = TrainingEnrollment::query()->where('training_id', $training->id)->where('status', 'enrolled')
+        $this->assignManpowers($training, $requestedManpowerIds, $reason, $actor, cancelMissing: false);
+    }
+
+    /** @param array<int, int> $validManpowerIds */
+    private function syncRecords(Training $training, array $validManpowerIds, ?string $reason, User $actor, bool $cancelMissing = true): void
+    {
+        $canceled = ! $cancelMissing ? collect() : TrainingEnrollment::query()->where('training_id', $training->id)->where('status', 'enrolled')
             ->when($validManpowerIds !== [], fn ($query) => $query->whereNotIn('manpower_id', $validManpowerIds))->get();
         foreach ($canceled as $enrollment) {
             $enrollment->delete();

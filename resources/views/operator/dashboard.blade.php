@@ -82,7 +82,7 @@
                                     <td class="text-gray-500">{{ $loop->iteration }}</td>
                                     <td>
                                         <p class="font-semibold">{{ $row['part_name'] }}</p>
-                                        <p class="mt-0.5 text-xs text-gray-500"><span class="font-mono">{{ $enrollment->training->kode_training }}</span> · {{ $enrollment->training->judul }}</p>
+                                        <p class="mt-0.5 text-xs text-gray-500"><span class="font-mono">{{ $enrollment->training->kode_training }}</span> · {{ $enrollment->training->judul }}@if($enrollment->training->stageBadgeLabel()) · {{ $enrollment->training->stageBadgeLabel() }}@endif</p>
                                     </td>
                                     <td class="font-mono text-sm">{{ $row['part_number'] ?? ($enrollment->training->is_general ? 'Umum' : '–') }}</td>
                                     <td class="text-center text-base font-semibold">{{ $row['competency_level'] }}</td>
@@ -100,7 +100,7 @@
                                     <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gray-100 text-xs font-semibold text-gray-600 dark:bg-gray-700 dark:text-gray-300">{{ $loop->iteration }}</span>
                                     <div class="min-w-0">
                                         <p class="font-semibold leading-snug">{{ $row['part_name'] }}</p>
-                                        <p class="mt-0.5 break-words text-xs text-gray-500"><span class="font-mono">{{ $enrollment->training->kode_training }}</span> · {{ $enrollment->training->judul }}</p>
+                                        <p class="mt-0.5 break-words text-xs text-gray-500"><span class="font-mono">{{ $enrollment->training->kode_training }}</span> · {{ $enrollment->training->judul }}@if($enrollment->training->stageBadgeLabel()) · {{ $enrollment->training->stageBadgeLabel() }}@endif</p>
                                     </div>
                                 </div>
                                 <dl class="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-gray-50 p-2.5 text-center dark:bg-gray-900/40">

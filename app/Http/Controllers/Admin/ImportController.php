@@ -167,9 +167,9 @@ class ImportController extends Controller
             'trainings' => [
                 'label' => 'training',
                 'description' => 'Satu baris adalah satu training yang wajib dipelajari. Level menunjukkan kelompok training, bukan tahapan di dalam training.',
-                'headings' => ['kode_training', 'departemen', 'level', 'judul', 'deskripsi', 'nilai_lulus', 'batas_percobaan'],
-                'samples' => [['BOX-BATTERY', 'PRODUKSI PLASTIK A; PRODUKSI PLASTIK B', 1, 'BOX BATTERY', 'Training BOX BATTERY.', 80, 3]],
-                'notes' => ['Departemen harus memakai nama resmi HaRis atau alias yang terdaftar. Pisahkan beberapa departemen dengan tanda titik koma (;).', 'Gunakan SEMUA pada kolom departemen untuk training umum.', 'Level kompetensi 1 berarti lulus post-test. level kompetensi 2 berarti mampu mengerjakan dengan bimbingan dan dibuktikan melalui OJT lulus.'],
+                'headings' => ['kode_training', 'departemen', 'level', 'judul', 'deskripsi', 'nilai_lulus', 'batas_percobaan', 'proses'],
+                'samples' => [['BOX-BATTERY', 'PRODUKSI PLASTIK A; PRODUKSI PLASTIK B', 1, 'BOX BATTERY', 'Training BOX BATTERY.', 80, 3, '']],
+                'notes' => ['Departemen harus memakai nama resmi HaRis atau alias yang terdaftar. Pisahkan beberapa departemen dengan tanda titik koma (;).', 'Gunakan SEMUA pada kolom departemen untuk training umum.', 'Kolom proses bersifat opsional: isi receiving, production, atau finish_goods bila training khusus satu tahap, dan kosongkan untuk training tanpa tahapan. Kolom kosong tidak mengubah tahap training yang sudah ada; ubah atau hapus tahap melalui menu Ubah training.', 'Level kompetensi 1 berarti lulus post-test. level kompetensi 2 berarti mampu mengerjakan dengan bimbingan dan dibuktikan melalui OJT lulus.'],
             ],
             'materials' => [
                 'label' => 'materi pembelajaran',
@@ -267,6 +267,9 @@ class ImportController extends Controller
                 }
             }
             if ($type === 'trainings') {
+                if (filled($row['proses'] ?? null) && $this->stageKey($row['proses']) === null) {
+                    $errors[] = 'Tahap proses tidak valid. Isi receiving, production, atau finish_goods, atau kosongkan kolom proses.';
+                }
                 if (isset($row['level']) && $row['level'] !== '' && ! in_array((string) $row['level'], ['1', '2', '3'], true)) {
                     $errors[] = 'Level harus berupa angka 1, 2, atau 3.';
                 }
@@ -431,10 +434,17 @@ class ImportController extends Controller
         $isGeneralTraining = count($departments) === 1 && strtoupper($departments[0]) === 'SEMUA';
 
         Training::updateOrCreate(['plant' => PlantContext::plantForWrite(), 'kode_training' => strtoupper((string) $row['kode_training'])], [
-            'skill_id' => $skill->id, 'departemen' => $isGeneralTraining || count($departments) !== 1 ? null : $departments[0], 'departemens' => $isGeneralTraining ? [] : $departments, 'level' => (int) $row['level'], 'judul' => $row['judul'],
+            'skill_id' => $skill->id, ...(filled($row['proses'] ?? null) ? ['proses' => $this->stageKey($row['proses'])] : []), 'departemen' => $isGeneralTraining || count($departments) !== 1 ? null : $departments[0], 'departemens' => $isGeneralTraining ? [] : $departments, 'level' => (int) $row['level'], 'judul' => $row['judul'],
             'deskripsi' => $row['deskripsi'] ?? null, 'passing_grade' => (int) ($row['nilai_lulus'] ?: 80),
             'max_retries' => (int) ($row['batas_percobaan'] ?: 3), 'requires_ojt' => true,
         ]);
+    }
+
+    private function stageKey(mixed $value): ?string
+    {
+        $key = str_replace([' ', '-'], '_', strtolower(trim((string) $value)));
+
+        return array_key_exists($key, Training::STAGES) ? $key : null;
     }
 
     /** @return array<int, string>|null */

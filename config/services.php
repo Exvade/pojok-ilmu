@@ -43,6 +43,8 @@ return [
         'parts_token' => env('S2S_TO_POJOK_API_TOKEN'),
         'competency_token' => env('POJOK_TO_S2S_API_TOKEN'),
         'competency_sync_enabled' => env('S2S_COMPETENCY_SYNC_ENABLED', false),
+        // Aktifkan hanya setelah S2S menyimpan kompetensi per tahap proses; bila tidak, level training bertahap dapat tercatat untuk seluruh part.
+        'stage_sync_enabled' => env('S2S_STAGE_SYNC_ENABLED', false),
     ],
 
     'slack' => [

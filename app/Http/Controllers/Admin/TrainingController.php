@@ -14,8 +14,10 @@ use App\Services\TrainingAssignmentService;
 use App\Support\TrustedMediaUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Throwable;
 
@@ -26,6 +28,7 @@ class TrainingController extends Controller
     public function index(Request $request)
     {
         $search = trim($request->string('search')->toString());
+        $stageFilter = $request->string('proses')->toString();
         $trainings = Training::with(['materials', 'preTest', 'postTest' => fn ($query) => $query->withCount('questions'), 's2sProducts'])
             ->withCount('enrollments')
             ->when($search !== '', function ($query) use ($search): void {
@@ -36,6 +39,8 @@ class TrainingController extends Controller
                         ->orWhere('departemen', 'like', "%{$search}%");
                 });
             })
+            ->when($stageFilter === 'tanpa', fn ($query) => $query->whereNull('proses'))
+            ->when(array_key_exists($stageFilter, Training::STAGES), fn ($query) => $query->where('proses', $stageFilter))
             ->orderBy('kode_training')
             ->get();
         $departments = MManpower::query()
@@ -76,15 +81,35 @@ class TrainingController extends Controller
             $trainings = $trainings->reject(fn (Training $training): bool => $training->isReady())->values();
         }
 
-        return view('admin.trainings.index', compact('trainings', 'departments', 'productOptions', 'manpowerOptions', 'totalTrainingCount', 'notReadyCount', 'showNotReadyOnly', 'search'));
+        $trainingGroups = $trainings
+            ->groupBy(fn (Training $training): string => $training->groupKey())
+            ->map(function (Collection $members, string|int $key): array {
+                $stageOrder = array_keys(Training::STAGES);
+                $members = $members->sortBy(fn (Training $training): int => (int) array_search($training->proses, $stageOrder, true))->values();
+                $isStageGroup = $members->count() > 1 && $members->every(fn (Training $training): bool => $training->proses !== null);
+                $first = $members->first();
+
+                return [
+                    'key' => (string) $key,
+                    'is_stage_group' => $isStageGroup,
+                    'title' => $isStageGroup ? Str::chopEnd((string) $first->judul, ' - ' . $first->stageLabel()) : $first->judul,
+                    'members' => $members,
+                ];
+            })
+            ->values();
+
+        return view('admin.trainings.index', compact('trainings', 'trainingGroups', 'departments', 'productOptions', 'manpowerOptions', 'totalTrainingCount', 'notReadyCount', 'showNotReadyOnly', 'search', 'stageFilter'));
     }
 
     public function store(Request $request)
     {
         $request->merge(['kode_training' => strtoupper(trim($request->string('kode_training')->toString()))]);
+        $stages = array_values(array_filter(array_unique((array) $request->input('proses')), 'is_string'));
 
         $data = $request->validate([
-            'kode_training' => ['required', 'string', 'max:255', Rule::unique('trainings', 'kode_training')->where('plant', PlantContext::plantForWrite())->whereNull('deleted_at')],
+            'kode_training' => array_filter(['required', 'string', 'max:255', $stages === [] ? Rule::unique('trainings', 'kode_training')->where('plant', PlantContext::plantForWrite())->whereNull('deleted_at') : null]),
+            'proses' => ['nullable', 'array'],
+            'proses.*' => ['string', Rule::in(array_keys(Training::STAGES))],
             'departemens' => ['required', 'array', 'min:1'],
             'departemens.*' => ['string', 'max:255'],
             'level' => 'required|integer|min:1|max:3',
@@ -102,34 +127,64 @@ class TrainingController extends Controller
 
         $isGeneral = $request->boolean('is_general');
 
-        DB::transaction(function () use ($request, $data, $isGeneral): void {
-            $skill = MSkill::firstOrCreate(
-                ['kode_skill' => Training::skillCodeFor($request->kode_training, PlantContext::plantForWrite())],
-                [
-                    'nama_skill' => $request->judul,
-                    'kategori' => $this->departmentLabel($request->input('departemens')),
-                    'deskripsi' => $request->deskripsi,
-                ]
-            );
+        if ($stages !== []) {
+            if (! empty($data['manpower_ids'])) {
+                return back()->withErrors(['manpower_ids' => 'Peserta awal tidak dapat dipilih saat membuat training per tahap. Tugaskan peserta pada tiap training tahap melalui Kelola peserta.'])->withInput();
+            }
 
-            $training = Training::create([
-                'kode_training' => strtoupper($request->kode_training),
-                'skill_id' => $skill->id,
-                ...$this->departmentAttributes($request->input('departemens')),
-                'level' => $request->level,
-                'acceptance_level' => $data['acceptance_level'] ?? Training::MIN_ACCEPTANCE_LEVEL,
-                'is_general' => $isGeneral,
-                'judul' => $request->judul,
-                'deskripsi' => $request->deskripsi,
-                'max_retries' => $request->max_retries,
-                'passing_grade' => $request->passing_grade,
-                'requires_ojt' => true,
-            ]);
-            $training->s2sProducts()->sync($isGeneral ? [] : ($data['s2s_product_ids'] ?? []));
-            $this->assignmentService->sync($training, $data['manpower_ids'] ?? [], 'Penugasan awal saat training dibuat.', $request->user());
+            $codes = collect($stages)->mapWithKeys(fn (string $stage): array => [$stage => $data['kode_training'] . '-' . Training::STAGES[$stage]['suffix']]);
+            $taken = Training::query()->where('plant', PlantContext::plantForWrite())->whereIn('kode_training', $codes->values())->pluck('kode_training');
+
+            if ($taken->isNotEmpty()) {
+                return back()->withErrors(['kode_training' => 'Kode training sudah dipakai: ' . $taken->implode(', ') . '.'])->withInput();
+            }
+        }
+
+        DB::transaction(function () use ($data, $isGeneral, $stages, $request): void {
+            if ($stages === []) {
+                $this->createTraining($request, $data, $data['kode_training'], $data['judul'], null, $isGeneral);
+
+                return;
+            }
+
+            foreach ($stages as $stage) {
+                $this->createTraining($request, $data, $data['kode_training'] . '-' . Training::STAGES[$stage]['suffix'], $data['judul'] . ' - ' . Training::STAGES[$stage]['label'], $stage, $isGeneral);
+            }
         });
 
-        return back()->with('success', 'Training dan penugasan awal berhasil disimpan.');
+        return back()->with('success', $stages === []
+            ? 'Training dan penugasan awal berhasil disimpan.'
+            : count($stages) . ' training per tahap berhasil dibuat. Tugaskan peserta pada tiap training melalui Kelola peserta.');
+    }
+
+    /** @param array<string, mixed> $data */
+    private function createTraining(Request $request, array $data, string $code, string $title, ?string $stage, bool $isGeneral): void
+    {
+        $skill = MSkill::firstOrCreate(
+            ['kode_skill' => Training::skillCodeFor($code, PlantContext::plantForWrite())],
+            [
+                'nama_skill' => $title,
+                'kategori' => $this->departmentLabel($data['departemens']),
+                'deskripsi' => $data['deskripsi'] ?? null,
+            ]
+        );
+
+        $training = Training::create([
+            'kode_training' => $code,
+            'skill_id' => $skill->id,
+            'proses' => $stage,
+            ...$this->departmentAttributes($data['departemens']),
+            'level' => $data['level'],
+            'acceptance_level' => $data['acceptance_level'] ?? Training::MIN_ACCEPTANCE_LEVEL,
+            'is_general' => $isGeneral,
+            'judul' => $title,
+            'deskripsi' => $data['deskripsi'] ?? null,
+            'max_retries' => $data['max_retries'],
+            'passing_grade' => $data['passing_grade'],
+            'requires_ojt' => true,
+        ]);
+        $training->s2sProducts()->sync($isGeneral ? [] : ($data['s2s_product_ids'] ?? []));
+        $this->assignmentService->sync($training, $data['manpower_ids'] ?? [], 'Penugasan awal saat training dibuat.', $request->user());
     }
 
     public function show(string $id)
@@ -145,6 +200,7 @@ class TrainingController extends Controller
         $request->merge(['kode_training' => strtoupper(trim($request->string('kode_training')->toString()))]);
         $data = $request->validate([
             'kode_training' => ['required', 'string', 'max:255', Rule::unique('trainings', 'kode_training')->ignore($training->id)->where('plant', $training->plant)->whereNull('deleted_at')],
+            'proses' => ['nullable', 'string', Rule::in(array_keys(Training::STAGES))],
             'departemens' => ['required', 'array', 'min:1'],
             'departemens.*' => ['string', 'max:255'],
             'level' => 'required|integer|min:1|max:3',
@@ -165,6 +221,7 @@ class TrainingController extends Controller
                 $departments = $this->departmentsWithParticipants($training, $data['departemens']);
                 $training->update([
                     'kode_training' => strtoupper($data['kode_training']),
+                    'proses' => $data['proses'] ?? null,
                     ...$this->departmentAttributes($departments),
                     'level' => $data['level'],
                     'acceptance_level' => $data['acceptance_level'] ?? $training->acceptance_level,
