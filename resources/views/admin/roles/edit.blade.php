@@ -16,6 +16,18 @@
                 <label class="flex min-h-36 items-start gap-3 rounded-lg border border-gray-200 p-4 transition-colors hover:border-brand-dark hover:bg-green-50/50 dark:border-gray-700 dark:hover:bg-gray-700/50"><input type="checkbox" name="can_assess_ojt" value="1" @checked(old('can_assess_ojt', $manpower->user?->can_assess_ojt))><span><span class="block font-semibold">Nilai OJT</span><span class="mt-1 block text-sm text-gray-500">Membuka antrean OJT dan mengisi hasil penilaian manpower.</span></span></label>
                 </div>
             </fieldset>
+            @if($plantOptions !== [])
+            <fieldset class="space-y-3"><legend class="text-base font-semibold">Akses plant</legend>
+                <p class="text-sm text-gray-500">Pengelola hanya dapat melihat dan mengelola data pada plant yang dipilih.</p>
+                <div class="flex flex-wrap gap-3">
+                    @foreach($plantOptions as $plantOption)
+                    <label class="flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-3 text-sm font-medium dark:border-gray-700"><input type="checkbox" name="plants[]" value="{{ $plantOption }}" @checked(in_array($plantOption, array_map('intval', (array) old('plants', $selectedPlants)), true))>Plant {{ $plantOption }}</label>
+                    @endforeach
+                </div>
+                @error('plants')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
+                @error('plants.*')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
+            </fieldset>
+            @endif
             <div><label for="password" class="mb-2 block text-sm font-medium">Kata sandi pengelola</label><x-password id="password" name="password" placeholder="Wajib saat akses pertama kali diberikan" autocomplete="new-password" /><p class="mt-2 text-xs text-gray-500">Kosongkan untuk mempertahankan kata sandi yang sudah ada.</p></div>
             <div class="flex justify-end gap-3"><x-button :href="route('admin.roles.index')" variant="outline"><x-icon name="close" class="h-4 w-4" />Batal</x-button><x-button type="submit"><x-icon name="save" class="h-4 w-4" />Simpan akses</x-button></div>
         </form>

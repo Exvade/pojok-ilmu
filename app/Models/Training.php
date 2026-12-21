@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\IsolatesPlant;
 use App\Services\DepartmentGroupService;
+use App\Services\PlantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -51,6 +52,28 @@ class Training extends BaseModel
             'acceptance_level' => 'integer',
             'is_general' => 'boolean',
         ];
+    }
+
+    /**
+     * Kode training hanya unik di dalam satu plant, sehingga pencarian berdasarkan
+     * kode harus selalu dibatasi pada plant tempat data ditulis.
+     */
+    public function scopeWithCode(Builder $query, string $code): Builder
+    {
+        return $query
+            ->where($query->qualifyColumn('plant'), PlantContext::plantForWrite())
+            ->where($query->qualifyColumn('kode_training'), $code);
+    }
+
+    /**
+     * Kode kompetensi (m_skills) bersifat global. Plant bawaan memakai kode training apa adanya
+     * agar data lama tetap sama; plant lain diberi awalan agar tidak bertabrakan.
+     */
+    public static function skillCodeFor(string $trainingCode, int $plant): string
+    {
+        $code = strtoupper(trim($trainingCode));
+
+        return $plant === PlantContext::defaultPlant() ? $code : "P{$plant}-{$code}";
     }
 
     /** @return array<int, string> */

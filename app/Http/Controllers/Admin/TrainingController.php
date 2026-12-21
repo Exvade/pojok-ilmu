@@ -9,6 +9,7 @@ use App\Models\S2sProduct;
 use App\Models\Training;
 use App\Models\TrainingMaterial;
 use App\Services\DepartmentGroupService;
+use App\Services\PlantContext;
 use App\Services\TrainingAssignmentService;
 use App\Support\TrustedMediaUrl;
 use Illuminate\Http\RedirectResponse;
@@ -83,7 +84,7 @@ class TrainingController extends Controller
         $request->merge(['kode_training' => strtoupper(trim($request->string('kode_training')->toString()))]);
 
         $data = $request->validate([
-            'kode_training' => ['required', 'string', 'max:255', Rule::unique('trainings', 'kode_training')->whereNull('deleted_at')],
+            'kode_training' => ['required', 'string', 'max:255', Rule::unique('trainings', 'kode_training')->where('plant', PlantContext::plantForWrite())->whereNull('deleted_at')],
             'departemens' => ['required', 'array', 'min:1'],
             'departemens.*' => ['string', 'max:255'],
             'level' => 'required|integer|min:1|max:3',
@@ -103,7 +104,7 @@ class TrainingController extends Controller
 
         DB::transaction(function () use ($request, $data, $isGeneral): void {
             $skill = MSkill::firstOrCreate(
-                ['kode_skill' => strtoupper($request->kode_training)],
+                ['kode_skill' => Training::skillCodeFor($request->kode_training, PlantContext::plantForWrite())],
                 [
                     'nama_skill' => $request->judul,
                     'kategori' => $this->departmentLabel($request->input('departemens')),
@@ -143,7 +144,7 @@ class TrainingController extends Controller
         $training = Training::findOrFail($id);
         $request->merge(['kode_training' => strtoupper(trim($request->string('kode_training')->toString()))]);
         $data = $request->validate([
-            'kode_training' => ['required', 'string', 'max:255', Rule::unique('trainings', 'kode_training')->ignore($training->id)->whereNull('deleted_at')],
+            'kode_training' => ['required', 'string', 'max:255', Rule::unique('trainings', 'kode_training')->ignore($training->id)->where('plant', $training->plant)->whereNull('deleted_at')],
             'departemens' => ['required', 'array', 'min:1'],
             'departemens.*' => ['string', 'max:255'],
             'level' => 'required|integer|min:1|max:3',

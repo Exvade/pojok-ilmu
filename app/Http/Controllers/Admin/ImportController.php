@@ -14,6 +14,7 @@ use App\Models\TrainingEnrollment;
 use App\Models\TrainingMaterial;
 use App\Services\DepartmentAliasResolver;
 use App\Services\DepartmentGroupService;
+use App\Services\PlantContext;
 use App\Services\TrainingAssignmentTargetService;
 use App\Support\TrustedMediaUrl;
 use Illuminate\Http\RedirectResponse;
@@ -281,7 +282,7 @@ class ImportController extends Controller
                     $row['_resolved_departemen'] = implode('; ', $departmentResolution);
                 }
             }
-            if (in_array($type, ['materials', 'questions'], true) && filled($row['kode_training'] ?? null) && ! Training::where('kode_training', $row['kode_training'])->exists()) {
+            if (in_array($type, ['materials', 'questions'], true) && filled($row['kode_training'] ?? null) && ! Training::withCode((string) $row['kode_training'])->exists()) {
                 $errors[] = 'Kode training tidak ditemukan. Periksa kode atau buat training terlebih dahulu.';
             }
             if ($type === 'materials') {
@@ -324,7 +325,7 @@ class ImportController extends Controller
             }
             if ($type === 'assignments') {
                 $resolvedTrainingCode = $row['_resolved_kode_training'] ?? null;
-                $training = $resolvedTrainingCode ? Training::where('kode_training', $resolvedTrainingCode)->first() : null;
+                $training = $resolvedTrainingCode ? Training::withCode($resolvedTrainingCode)->first() : null;
                 $manpower = filled($row['nik'] ?? null) ? MManpower::forActivePlant()->where('nik', (string) $row['nik'])->first() : null;
 
                 if ($resolvedTrainingCode && ! $training) {
@@ -368,6 +369,7 @@ class ImportController extends Controller
             ->get();
         $manpowersByNik = $manpowers->keyBy('nik');
         $trainingsByCode = Training::query()
+            ->where('plant', PlantContext::plantForWrite())
             ->whereIn('kode_training', $rows->pluck('data._resolved_kode_training')->filter()->unique())
             ->get()
             ->keyBy('kode_training');
@@ -413,7 +415,7 @@ class ImportController extends Controller
     /** @param array<string, string|int> $row */
     private function saveTraining(array $row): void
     {
-        $skill = MSkill::firstOrCreate(['kode_skill' => strtoupper((string) $row['kode_training'])], [
+        $skill = MSkill::firstOrCreate(['kode_skill' => Training::skillCodeFor((string) $row['kode_training'], PlantContext::plantForWrite())], [
             'nama_skill' => $row['judul'],
             'kategori' => $row['departemen'],
             'deskripsi' => $row['deskripsi'] ?? null,
@@ -428,7 +430,7 @@ class ImportController extends Controller
             ->all();
         $isGeneralTraining = count($departments) === 1 && strtoupper($departments[0]) === 'SEMUA';
 
-        Training::updateOrCreate(['kode_training' => strtoupper((string) $row['kode_training'])], [
+        Training::updateOrCreate(['plant' => PlantContext::plantForWrite(), 'kode_training' => strtoupper((string) $row['kode_training'])], [
             'skill_id' => $skill->id, 'departemen' => $isGeneralTraining || count($departments) !== 1 ? null : $departments[0], 'departemens' => $isGeneralTraining ? [] : $departments, 'level' => (int) $row['level'], 'judul' => $row['judul'],
             'deskripsi' => $row['deskripsi'] ?? null, 'passing_grade' => (int) ($row['nilai_lulus'] ?: 80),
             'max_retries' => (int) ($row['batas_percobaan'] ?: 3), 'requires_ojt' => true,
@@ -460,7 +462,7 @@ class ImportController extends Controller
     /** @param array<string, string|int> $row */
     private function saveMaterial(array $row): void
     {
-        $training = Training::where('kode_training', $row['kode_training'])->firstOrFail();
+        $training = Training::withCode((string) $row['kode_training'])->firstOrFail();
         TrainingMaterial::updateOrCreate(['training_id' => $training->id, 'urutan' => (int) $row['urutan']], [
             'judul' => $row['judul_materi'], 'tipe_media' => $row['tipe_media'], 'konten_teks' => $row['konten_teks'] ?? null, 'media_url' => $row['url_media'] ?? null,
         ]);
@@ -469,7 +471,7 @@ class ImportController extends Controller
     /** @param array<string, string|int> $row */
     private function saveQuestion(array $row): void
     {
-        $training = Training::where('kode_training', $row['kode_training'])->firstOrFail();
+        $training = Training::withCode((string) $row['kode_training'])->firstOrFail();
         foreach (['pre_test', 'post_test'] as $type) {
             $quiz = Quiz::firstOrCreate(['training_id' => $training->id, 'tipe' => $type], [
                 'judul' => ($type === 'pre_test' ? 'Pre-test' : 'Post-test') . ' ' . $training->judul,
@@ -487,7 +489,7 @@ class ImportController extends Controller
     /** @param array<string, string|int> $row */
     private function saveAssignment(array $row): void
     {
-        $training = Training::where('kode_training', $row['_resolved_kode_training'] ?? strtoupper((string) $row['kode_training']))->firstOrFail();
+        $training = Training::withCode((string) ($row['_resolved_kode_training'] ?? strtoupper((string) $row['kode_training'])))->firstOrFail();
         $manpower = MManpower::forActivePlant()->where('nik', (string) $row['nik'])->firstOrFail();
 
         $departments = $training->departmentList();

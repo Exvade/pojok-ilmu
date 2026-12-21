@@ -17,6 +17,7 @@ class S2sCompetencySyncController extends Controller
         $status = $request->string('status')->toString();
         $search = trim($request->string('search')->toString());
         $syncs = S2sCompetencySync::query()
+            ->whereHas('enrollment.training')
             ->with(['enrollment.manpower', 'enrollment.training', 'product'])
             ->when(in_array($status, ['queued', 'sending', 'succeeded', 'failed', 'disabled'], true), fn ($query) => $query->where('status', $status))
             ->when($search !== '', fn ($query) => $query->where(fn ($sync) => $sync
@@ -32,6 +33,8 @@ class S2sCompetencySyncController extends Controller
 
     public function retry(S2sCompetencySync $sync, S2sCompetencySyncService $service): RedirectResponse
     {
+        abort_unless(S2sCompetencySync::query()->whereKey($sync->getKey())->whereHas('enrollment.training')->exists(), 404);
+
         try {
             $service->retry($sync);
 

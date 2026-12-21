@@ -25,6 +25,7 @@ class TrainingAuditController extends Controller
 
         $levelCoverage = $this->levelCoverage($trainings);
         $activeManpowers = MManpower::query()
+            ->forActivePlant()
             ->where('status', true)
             ->whereNotNull('haris_synced_at')
             ->orderBy('nama')
@@ -45,7 +46,7 @@ class TrainingAuditController extends Controller
                 'total' => $trainings->count(),
                 'ready' => $trainings->where('audit_ready', true)->count(),
                 'duplicateCodes' => $trainings
-                    ->groupBy(fn (Training $training): string => strtoupper(trim($training->kode_training)))
+                    ->groupBy(fn (Training $training): string => $training->plant . '|' . strtoupper(trim($training->kode_training)))
                     ->filter(fn (Collection $group): bool => $group->count() > 1)
                     ->count(),
                 'contentIssues' => $trainings->filter(fn (Training $training): bool => $training->audit_content_issues !== [])->count(),
