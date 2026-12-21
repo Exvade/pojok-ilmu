@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureActiveOperator;
 use App\Http\Middleware\EnsureActivePlant;
 use App\Http\Middleware\EnsureManagementPermission;
+use App\Http\Middleware\EnsureSpecificPlant;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'active-plant' => EnsureActivePlant::class,
+            'specific-plant' => EnsureSpecificPlant::class,
             'active-operator' => EnsureActiveOperator::class,
             'management-permission' => EnsureManagementPermission::class,
         ]);
