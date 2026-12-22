@@ -209,6 +209,22 @@ class Training extends BaseModel
         return Attribute::get(fn (mixed $value): ?int => $value === null ? null : min((int) $value, self::MAX_ACCEPTANCE_LEVEL));
     }
 
+    /** Alasan kompetensi training ini tidak dikirim ke S2S, atau null bila dikirim atau memang tidak perlu (training umum). */
+    public function s2sBlockReason(): ?string
+    {
+        if ($this->is_general) {
+            return null;
+        }
+
+        if ($this->s2sProducts->isEmpty()) {
+            return 'belum dihubungkan ke produk S2S';
+        }
+
+        return $this->proses !== null && ! config('services.s2s.stage_sync_enabled')
+            ? 'training bertahap belum didukung S2S'
+            : null;
+    }
+
     public function departmentLabel(): string
     {
         $departments = $this->departmentList();

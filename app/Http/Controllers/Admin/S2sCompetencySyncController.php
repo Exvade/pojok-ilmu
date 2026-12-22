@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\S2sCompetencySync;
+use App\Models\TrainingEnrollment;
 use App\Services\S2sCompetencySyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,17 @@ class S2sCompetencySyncController extends Controller
             ->paginate(25)
             ->withQueryString();
 
-        return view('admin.s2s-competency-syncs.index', compact('syncs', 'status', 'search'));
+        // Training tanpa produk tidak membuat riwayat pengiriman, sehingga ditampilkan terpisah.
+        $unsent = TrainingEnrollment::query()
+            ->where('status', 'passed')
+            ->where('ojt_status', 'approved')
+            ->whereHas('training', fn ($query) => $query->where('is_general', false)->whereDoesntHave('s2sProducts'))
+            ->whereHas('manpower', fn ($query) => $query->forActivePlant())
+            ->with('training')
+            ->get()
+            ->groupBy('training_id');
+
+        return view('admin.s2s-competency-syncs.index', compact('syncs', 'status', 'search', 'unsent'));
     }
 
     public function retry(S2sCompetencySync $sync, S2sCompetencySyncService $service): RedirectResponse

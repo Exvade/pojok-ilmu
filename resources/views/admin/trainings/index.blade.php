@@ -220,7 +220,8 @@
                 </div>
                 <h2 class="mt-2 text-base font-semibold leading-snug">{{ $training->judul }}</h2>
                 <p class="mt-1 text-xs text-gray-500" title="{{ $training->departmentLabel() }}">{{ count($trainingDepartments) === 0 ? 'Semua departemen' : (count($trainingDepartments) === 1 ? $trainingDepartments[0] : count($trainingDepartments) . ' departemen') }} · {{ $training->enrollments_count }} peserta</p>
-                <p class="mt-1 truncate text-xs text-gray-500" title="{{ $training->s2sProducts->pluck('kode_part')->implode(', ') }}">{{ $training->s2sProducts->isEmpty() ? 'Belum dihubungkan ke produk S2S' : 'Produk: ' . $training->s2sProducts->pluck('kode_part')->implode(', ') }}</p>
+                @if($training->s2sProducts->isNotEmpty())<p class="mt-1 truncate text-xs text-gray-500" title="{{ $training->s2sProducts->pluck('kode_part')->implode(', ') }}">Produk: {{ $training->s2sProducts->pluck('kode_part')->implode(', ') }}</p>@elseif($training->is_general)<p class="mt-1 text-xs text-gray-500">Training umum</p>@endif
+                @if($training->s2sBlockReason())<p class="mt-1 text-xs text-amber-700 dark:text-amber-300" data-s2s-blocked>Tidak terkirim ke S2S: {{ $training->s2sBlockReason() }}</p>@endif
                 @php($missing = 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200')
                 @php($done = 'bg-green-50 text-green-800 dark:bg-green-950/40 dark:text-green-200')
                 @php($postTestIssue = collect($readinessIssues)->first(fn ($issue) => str_starts_with($issue, 'Post-test')))
