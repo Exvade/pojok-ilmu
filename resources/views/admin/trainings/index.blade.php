@@ -138,17 +138,17 @@
     </x-modal>
     --}}
 
-    <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
+    <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div class="min-w-0">
             <p class="text-xs font-semibold uppercase tracking-wider text-brand-dark dark:text-green-400">Pengaturan training</p>
             <h1 class="page-title">Training & materi</h1>
             <p class="page-description">Atur level, isi materi, lalu tugaskan manpower yang perlu mempelajari setiap training.</p>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2 xl:shrink-0 xl:flex-nowrap">
             @if(auth()->user()->canManageCurriculum() || auth()->user()->canManageTraining())
                 <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
                     <x-button type="button" variant="outline" @click="open = !open" x-bind:aria-expanded="open.toString()"><x-icon name="download" class="h-4 w-4" />Impor<x-icon name="chevron-down" class="h-4 w-4" /></x-button>
-                    <div x-show="open" x-cloak class="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800 lg:left-auto lg:right-0">
+                    <div x-show="open" x-cloak class="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800 xl:left-auto xl:right-0">
                         @if(auth()->user()->canManageCurriculum())
                             <a href="{{ route('admin.imports.create', 'trainings') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Impor training</a>
                             <a href="{{ route('admin.imports.create', 'materials') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Impor materi</a>
@@ -162,7 +162,7 @@
             @if(auth()->user()->canManageCurriculum())
                 <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
                     <x-button type="button" variant="outline" @click="open = !open" x-bind:aria-expanded="open.toString()"><x-icon name="clipboard" class="h-4 w-4" />Cek data<x-icon name="chevron-down" class="h-4 w-4" /></x-button>
-                    <div x-show="open" x-cloak class="absolute left-0 z-20 mt-1 w-56 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800 lg:left-auto lg:right-0">
+                    <div x-show="open" x-cloak class="absolute left-0 z-20 mt-1 w-56 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800 xl:left-auto xl:right-0">
                             <a href="{{ route('admin.training-audit.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Audit master training</a>
                             <a href="{{ route('admin.s2s-product-mapping-audit.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Audit mapping Produk S2S</a>
                     </div>
@@ -181,7 +181,7 @@
         </div>
     </details>
 
-    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div class="flex flex-wrap items-center gap-2" aria-label="Filter kesiapan training">
             <a href="{{ route('admin.trainings.index', array_filter(['search' => $search])) }}" @class(['inline-flex min-h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition', 'border-brand-dark bg-brand-dark text-white' => ! $showNotReadyOnly, 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200' => $showNotReadyOnly])>Semua training <span class="text-xs opacity-80">{{ $totalTrainingCount }}</span></a>
             <a href="{{ route('admin.trainings.index', array_filter(['kesiapan' => 'belum-siap', 'search' => $search])) }}" @class(['inline-flex min-h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition', 'border-amber-600 bg-amber-600 text-white' => $showNotReadyOnly, 'border-amber-200 bg-amber-50 text-amber-800 hover:border-amber-300 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200' => ! $showNotReadyOnly])>Belum siap <span class="text-xs opacity-80">{{ $notReadyCount }}</span></a>
