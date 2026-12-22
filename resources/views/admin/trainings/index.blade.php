@@ -145,26 +145,41 @@
             <p class="page-description">Atur level, isi materi, lalu tugaskan manpower yang perlu mempelajari setiap training.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            @if(auth()->user()->canManageCurriculum())
-            <x-button :href="route('admin.s2s-product-mapping-audit.index')" variant="outline"><x-icon name="clipboard" class="h-4 w-4" />Audit mapping</x-button>
-            <x-button :href="route('admin.s2s-products.index')" variant="outline"><x-icon name="grid" class="h-4 w-4" />Produk S2S</x-button>
-            <x-button :href="route('admin.imports.create', 'materials')" variant="outline"><x-icon name="download" class="h-4 w-4" />Impor materi</x-button>
-            <x-button :href="route('admin.imports.create', 'trainings')" variant="secondary"><x-icon name="download" class="h-4 w-4" />Impor training</x-button>
+            @if(auth()->user()->canManageCurriculum() || auth()->user()->canManageTraining())
+                <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+                    <x-button type="button" variant="outline" @click="open = !open" x-bind:aria-expanded="open.toString()"><x-icon name="download" class="h-4 w-4" />Impor<x-icon name="chevron-down" class="h-4 w-4" /></x-button>
+                    <div x-show="open" x-cloak class="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800 lg:left-auto lg:right-0">
+                        @if(auth()->user()->canManageCurriculum())
+                            <a href="{{ route('admin.imports.create', 'trainings') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Impor training</a>
+                            <a href="{{ route('admin.imports.create', 'materials') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Impor materi</a>
+                        @endif
+                        @if(auth()->user()->canManageTraining())
+                            <a href="{{ route('admin.trainings.participants.import') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Impor peserta</a>
+                        @endif
+                    </div>
+                </div>
             @endif
-            @if(auth()->user()->canManageTraining())
-                <x-button :href="route('admin.trainings.participants.import')" variant="outline"><x-icon name="user" class="h-4 w-4" />Impor peserta</x-button>
+            @if(auth()->user()->canManageCurriculum())
+                <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+                    <x-button type="button" variant="outline" @click="open = !open" x-bind:aria-expanded="open.toString()"><x-icon name="clipboard" class="h-4 w-4" />Cek data<x-icon name="chevron-down" class="h-4 w-4" /></x-button>
+                    <div x-show="open" x-cloak class="absolute left-0 z-20 mt-1 w-56 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800 lg:left-auto lg:right-0">
+                            <a href="{{ route('admin.training-audit.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Audit master training</a>
+                            <a href="{{ route('admin.s2s-product-mapping-audit.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Audit mapping Produk S2S</a>
+                    </div>
+                </div>
             @endif
             @if(auth()->user()->canManageCurriculum())<x-button @click="$dispatch('open-modal', 'add-product-modal')"><x-icon name="plus" class="h-4 w-4" />Tambah training</x-button>@endif
         </div>
     </div>
 
-    <x-card bodyClass="p-5">
-        <div class="grid gap-5 md:grid-cols-3">
+    <details class="rounded-lg border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
+        <summary class="cursor-pointer text-sm font-semibold text-gray-700 dark:text-gray-200">Cara membuat training (3 langkah)</summary>
+        <div class="mt-4 grid gap-5 md:grid-cols-3">
             <div class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-green-100 text-xs font-bold text-brand-dark dark:bg-green-950 dark:text-green-300">1</span><div><p class="text-sm font-semibold">Buat training</p><p class="mt-1 text-xs leading-5 text-gray-500">Contoh: BOX BATTERY berada pada Level 1.</p></div></div>
             <div class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-green-100 text-xs font-bold text-brand-dark dark:bg-green-950 dark:text-green-300">2</span><div><p class="text-sm font-semibold">Isi training</p><p class="mt-1 text-xs leading-5 text-gray-500">Tambahkan pre-test, materi, dan post-test.</p></div></div>
             <div class="flex gap-3"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-green-100 text-xs font-bold text-brand-dark dark:bg-green-950 dark:text-green-300">3</span><div><p class="text-sm font-semibold">Pilih peserta</p><p class="mt-1 text-xs leading-5 text-gray-500">Tentukan peserta saat membuat training atau lewat tombol Kelola peserta.</p></div></div>
         </div>
-    </x-card>
+    </details>
 
     <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex flex-wrap items-center gap-2" aria-label="Filter kesiapan training">
@@ -203,8 +218,8 @@
                     <div class="min-w-0"><p class="font-mono text-xs font-semibold text-brand-dark dark:text-green-400">{{ $training->kode_training }}</p><h2 class="mt-2 text-lg font-semibold leading-snug">{{ $training->judul }}</h2>@if($training->stageLabel())<span class="mt-2 inline-flex rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300" data-stage-badge>Tahap {{ $training->stageLabel() }}</span>@endif</div>
                     <div class="flex shrink-0 flex-col items-end gap-1.5"><span class="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold leading-5 text-brand-dark dark:bg-green-950 dark:text-green-300">Level {{ $training->level }}</span>@if($readinessIssues !== [])<span class="inline-flex items-center whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold leading-5 text-amber-800 dark:bg-amber-950 dark:text-amber-200" data-training-not-ready>Belum siap</span>@endif</div>
                 </div>
-                @if($readinessIssues !== [])<p class="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{{ implode(' · ', $readinessIssues) }}.@if($training->enrollments_count > 0) Operator yang ditugaskan belum bisa memulai training ini.@endif</p>@endif
-                <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">{{ $training->deskripsi ?: 'Training belum memiliki keterangan.' }}</p>
+                @if($readinessIssues !== [])<p class="mt-3 text-xs leading-5 text-amber-700 dark:text-amber-300">{{ implode(' · ', $readinessIssues) }}.@if($training->enrollments_count > 0) Operator yang ditugaskan belum bisa memulai training ini.@endif</p>@endif
+                @if($training->deskripsi)<p class="mt-3 text-sm text-gray-600 dark:text-gray-300">{{ $training->deskripsi }}</p>@endif
                 <dl class="mt-5 grid gap-3 border-t border-gray-100 pt-4 text-xs dark:border-gray-700">
                     <div class="flex justify-between gap-3"><dt class="text-gray-500">Departemen</dt><dd class="text-right font-semibold" title="{{ $training->departmentLabel() }}">{{ count($trainingDepartments) === 0 ? 'Semua departemen' : (count($trainingDepartments) === 1 ? $trainingDepartments[0] : count($trainingDepartments) . ' departemen') }}</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-gray-500">Produk S2S</dt><dd class="text-right font-semibold">{{ $training->s2sProducts->isEmpty() ? 'Belum dihubungkan' : $training->s2sProducts->pluck('kode_part')->implode(', ') }}</dd></div>

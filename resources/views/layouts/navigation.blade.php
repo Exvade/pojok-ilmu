@@ -7,9 +7,8 @@
         </a>
         <button type="button" @click="closeSidebar()" aria-label="Tutup menu" class="ml-2 text-gray-500 lg:hidden"><x-icon name="close" /></button>
     </div>
-    <div class="px-6 pb-5 pt-6">
+    <div class="px-6 py-4">
         <p class="text-xl font-bold tracking-tight text-brand-dark dark:text-green-400">Pojok Ilmu<span class="text-brand-light">.</span></p>
-        <p class="mt-1 text-xs text-gray-500">Belajar. Berkembang. Berkontribusi.</p>
     </div>
     <nav x-ref="sidebarNavigation" class="flex-1 space-y-1 overflow-y-auto px-3" aria-label="Navigasi aplikasi">
         @php
@@ -33,10 +32,8 @@
                 }
                 if ($user->canManageCurriculum()) {
                     $menuGroups['Kurikulum & produk'] = [
-                        ['admin.trainings.index', 'admin.trainings.*', 'book', 'Training & materi'],
+                        ['admin.trainings.index', ['admin.trainings.*', 'admin.training-audit.*', 'admin.s2s-product-mapping-audit.*'], 'book', 'Training & materi'],
                         ['admin.s2s-products.index', 'admin.s2s-products.*', 'grid', 'Produk S2S'],
-                        ['admin.s2s-product-mapping-audit.index', 'admin.s2s-product-mapping-audit.*', 'clipboard', 'Audit mapping Produk S2S'],
-                        ['admin.training-audit.index', 'admin.training-audit.*', 'clipboard', 'Audit master training'],
                     ];
                 } elseif ($user->canManageCompetency()) {
                     $menuGroups['Kurikulum & produk'] = [
@@ -62,7 +59,7 @@
         @endphp
         @foreach($menuGroups as $group => $items)
             @php($groupActive = collect($items)->contains(fn (array $item): bool => request()->routeIs($item[1])))
-            <section x-data="{ open: @js($groupActive) }" class="mb-1.5">
+            <section x-data="{ key: @js('pojok-ilmu:sidebar-group:'.\Illuminate\Support\Str::slug($group)), open: @js($groupActive) }" x-init="try { open = open || localStorage.getItem(key) === '1' } catch {}; $watch('open', value => { try { localStorage.setItem(key, value ? '1' : '0') } catch {} }); try { localStorage.setItem(key, open ? '1' : '0') } catch {}" class="mb-1.5">
                 <button type="button" @click="open = !open" :aria-expanded="open.toString()" class="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300">
                     <span>{{ $group }}</span>
                     <x-icon name="chevron-down" class="h-3.5 w-3.5 transition-transform duration-150" x-bind:class="open ? 'rotate-180' : ''" />
@@ -74,10 +71,6 @@
                 </div>
             </section>
         @endforeach
-        <div class="mx-3 mt-7 border-t border-gray-100 pt-5 dark:border-gray-800">
-            <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">Dari pembelajaran ke leveling</p>
-            <p class="mt-2 text-xs leading-5 text-gray-500">Materi, evaluasi, dan capaian level dalam satu ruang.</p>
-        </div>
     </nav>
     <div class="shrink-0 border-t border-gray-200 p-4 dark:border-gray-800">
         @if(auth()->user()->manpower)
