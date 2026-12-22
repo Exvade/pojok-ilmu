@@ -7,7 +7,6 @@ use App\Models\Training;
 use App\Models\TrainingAssignmentLog;
 use App\Models\TrainingEnrollment;
 use App\Models\User;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -36,8 +35,9 @@ class TrainingAssignmentService
         }
 
         DB::transaction(function () use ($training, $manpowers, $validManpowerIds, $reason, $actor, $cancelMissing): void {
-            $this->includeParticipantDepartments($training, $manpowers);
+            $training->addParticipantDepartments($manpowers->toBase()->map(fn (MManpower $manpower): ?string => $manpower->trainingDepartment()));
             $this->syncRecords($training, $validManpowerIds, $reason, $actor, $cancelMissing);
+            $training->releaseUnusedParticipantDepartments();
         });
     }
 
@@ -78,21 +78,5 @@ class TrainingAssignmentService
     {
         TrainingAssignmentLog::create(['training_id' => $training->id, 'manpower_id' => $enrollment->manpower_id, 'enrollment_id' => $enrollment->id, 'actor_user_id' => $actor->id, 'action' => $action, 'status_before' => $before, 'status_after' => $after, 'reason' => filled($reason) ? $reason : null]);
         $this->activityLogger->record('assignment', "assignment.{$action}", $enrollment, ['training_title' => $training->judul, 'manpower_name' => $enrollment->manpower?->nama, 'manpower_nik' => $enrollment->manpower?->nik, 'status_before' => $before, 'status_after' => $after, 'reason' => $reason]);
-    }
-
-    /** @param Collection<int, MManpower> $manpowers */
-    private function includeParticipantDepartments(Training $training, Collection $manpowers): void
-    {
-        $currentDepartments = $training->departmentList();
-        if ($currentDepartments === []) {
-            return;
-        }
-
-        $departments = $manpowers->toBase()->map(fn (MManpower $manpower): ?string => $manpower->trainingDepartment())
-            ->filter()->merge($currentDepartments)->unique()->values()->all();
-        $training->update([
-            'departemen' => count($departments) === 1 ? $departments[0] : null,
-            'departemens' => $departments,
-        ]);
     }
 }

@@ -58,6 +58,7 @@ class Training extends BaseModel
     {
         return [
             'departemens' => 'array',
+            'departemen_otomatis' => 'array',
             'requires_ojt' => 'boolean',
             'plant' => 'integer',
             'acceptance_level' => 'integer',
@@ -132,6 +133,64 @@ class Training extends BaseModel
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * Menambahkan departemen peserta ke cakupan training dan mencatatnya sebagai tambahan otomatis.
+     * Training untuk semua departemen tidak diubah.
+     *
+     * @param  iterable<int, ?string>  $participantDepartments
+     */
+    public function addParticipantDepartments(iterable $participantDepartments): void
+    {
+        $current = $this->departmentList();
+        $added = collect($participantDepartments)
+            ->map(fn (?string $department): ?string => DepartmentGroupService::normalize($department))
+            ->filter()->unique()->diff($current)->values();
+
+        if ($current === [] || $added->isEmpty()) {
+            return;
+        }
+
+        $this->saveDepartments([...$current, ...$added], [...($this->departemen_otomatis ?? []), ...$added]);
+    }
+
+    /**
+     * Menghapus departemen tambahan otomatis yang sudah tidak memiliki peserta. Departemen pilihan
+     * pengelola tetap dipertahankan, dan cakupan tidak pernah dikosongkan karena kosong berarti semua departemen.
+     */
+    public function releaseUnusedParticipantDepartments(): void
+    {
+        $automatic = $this->departemen_otomatis ?? [];
+
+        if ($automatic === []) {
+            return;
+        }
+
+        $inUse = MManpower::query()->whereIn('id', $this->enrollments()->pluck('manpower_id'))->get()
+            ->map(fn (MManpower $manpower): ?string => DepartmentGroupService::normalize($manpower->trainingDepartment()))
+            ->filter()->all();
+        $unused = array_diff($automatic, $inUse);
+        $remaining = array_values(array_diff($this->departmentList(), $unused));
+
+        if ($unused === [] || $remaining === []) {
+            return;
+        }
+
+        $this->saveDepartments($remaining, array_diff($automatic, $unused));
+    }
+
+    /**
+     * @param  array<int, string>  $departments
+     * @param  array<int, string>  $automatic
+     */
+    private function saveDepartments(array $departments, array $automatic): void
+    {
+        $this->update([
+            'departemen' => count($departments) === 1 ? $departments[0] : null,
+            'departemens' => $departments,
+            'departemen_otomatis' => array_values(array_unique(array_intersect($automatic, $departments))),
+        ]);
     }
 
     public function departmentLabel(): string
