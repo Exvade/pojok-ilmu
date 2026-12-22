@@ -159,6 +159,15 @@
                     </div>
                 </div>
             @endif
+            @if(auth()->user()->canManageCurriculum())
+                <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+                    <x-button type="button" variant="outline" @click="open = !open" x-bind:aria-expanded="open.toString()"><x-icon name="clipboard" class="h-4 w-4" />Cek data<x-icon name="chevron-down" class="h-4 w-4" /></x-button>
+                    <div x-show="open" x-cloak class="absolute left-0 z-20 mt-1 w-56 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800 lg:left-auto lg:right-0">
+                            <a href="{{ route('admin.training-audit.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Audit master training</a>
+                            <a href="{{ route('admin.s2s-product-mapping-audit.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Audit mapping Produk S2S</a>
+                    </div>
+                </div>
+            @endif
             @if(auth()->user()->canManageCurriculum())<x-button @click="$dispatch('open-modal', 'add-product-modal')"><x-icon name="plus" class="h-4 w-4" />Tambah training</x-button>@endif
         </div>
     </div>
