@@ -113,7 +113,7 @@ class TrainingController extends Controller
             'departemens' => ['required', 'array', 'min:1'],
             'departemens.*' => ['string', 'max:255'],
             'level' => 'required|integer|min:1|max:3',
-            'acceptance_level' => ['nullable', 'integer', 'min:' . Training::MIN_ACCEPTANCE_LEVEL, 'max:' . Training::MAX_COMPETENCY_LEVEL],
+            'acceptance_level' => ['nullable', 'integer', 'min:' . Training::MIN_ACCEPTANCE_LEVEL, 'max:' . Training::MAX_ACCEPTANCE_LEVEL],
             'judul' => 'required|string',
             'deskripsi' => 'nullable|string',
             'max_retries' => 'required|integer|min:1',
@@ -204,7 +204,7 @@ class TrainingController extends Controller
             'departemens' => ['required', 'array', 'min:1'],
             'departemens.*' => ['string', 'max:255'],
             'level' => 'required|integer|min:1|max:3',
-            'acceptance_level' => ['nullable', 'integer', 'min:' . Training::MIN_ACCEPTANCE_LEVEL, 'max:' . Training::MAX_COMPETENCY_LEVEL],
+            'acceptance_level' => ['nullable', 'integer', 'min:' . Training::MIN_ACCEPTANCE_LEVEL, 'max:' . Training::MAX_ACCEPTANCE_LEVEL],
             'judul' => 'required|string',
             'deskripsi' => 'nullable|string',
             'max_retries' => 'required|integer|min:1',
@@ -360,7 +360,7 @@ class TrainingController extends Controller
     {
         return [
             'acceptance_level.min' => 'Acceptance level minimal ' . Training::MIN_ACCEPTANCE_LEVEL . '. Nilai di bawah ' . Training::MIN_ACCEPTANCE_LEVEL . ' tidak diperbolehkan.',
-            'acceptance_level.max' => 'Acceptance level maksimal ' . Training::MAX_COMPETENCY_LEVEL . '.',
+            'acceptance_level.max' => 'Acceptance level maksimal ' . Training::MAX_ACCEPTANCE_LEVEL . '.',
         ];
     }
 }

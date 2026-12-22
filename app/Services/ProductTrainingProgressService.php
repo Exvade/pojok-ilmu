@@ -56,6 +56,28 @@ class ProductTrainingProgressService
             && $this->missingPrerequisiteLevels($enrollment, $enrollments) === [];
     }
 
+    /**
+     * Peserta yang tidak dapat membuka training ini karena belum ditugaskan training pada level di bawahnya.
+     *
+     * @return Collection<int, MManpower>
+     */
+    public function participantsMissingPrerequisites(Training $training): Collection
+    {
+        if ($training->level <= 1) {
+            return collect();
+        }
+
+        $manpowers = MManpower::query()->forActivePlant()->whereIn('id', $training->enrollments()->pluck('manpower_id'))->orderBy('nama')->get();
+        $enrollments = TrainingEnrollment::with('training')->whereHas('training')->whereIn('manpower_id', $manpowers->pluck('id'))->get()->groupBy('manpower_id');
+
+        return $manpowers->toBase()->filter(function (MManpower $manpower) use ($training, $enrollments): bool {
+            $own = $enrollments->get($manpower->id, collect());
+            $enrollment = $own->firstWhere('training_id', $training->id);
+
+            return $enrollment !== null && $this->missingPrerequisiteLevels($enrollment, $own) !== [];
+        })->values();
+    }
+
     /** @return array<int, int> */
     public function missingPrerequisiteLevels(TrainingEnrollment $enrollment, Collection $enrollments): array
     {

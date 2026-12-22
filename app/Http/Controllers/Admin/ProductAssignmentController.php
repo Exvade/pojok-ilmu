@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\MManpower;
 use App\Models\Training;
+use App\Services\ProductTrainingProgressService;
 use App\Services\TrainingAssignmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -65,7 +66,9 @@ class ProductAssignmentController extends Controller
             ->orderBy('nama')
             ->get();
 
-        return view('admin.trainings.participants', compact('training', 'manpowers'));
+        $lockedParticipants = app(ProductTrainingProgressService::class)->participantsMissingPrerequisites($training);
+
+        return view('admin.trainings.participants', compact('training', 'manpowers', 'lockedParticipants'));
     }
 
     public function storeForTraining(Request $request, Training $training): RedirectResponse
@@ -97,6 +100,10 @@ class ProductAssignmentController extends Controller
             return back()->with('error', 'Penugasan training belum dapat disimpan. Silakan coba kembali.');
         }
 
-        return back()->with('success', 'Peserta training berhasil diperbarui.');
+        $lockedCount = app(ProductTrainingProgressService::class)->participantsMissingPrerequisites($training->fresh())->count();
+
+        return back()->with('success', 'Peserta training berhasil diperbarui.' . ($lockedCount > 0
+            ? " Perhatian: {$lockedCount} peserta belum punya training level di bawahnya, sehingga training ini masih terkunci bagi mereka."
+            : ''));
     }
 }
