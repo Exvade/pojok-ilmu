@@ -223,6 +223,10 @@ class TrainingController extends Controller
                     'kode_training' => strtoupper($data['kode_training']),
                     'proses' => $data['proses'] ?? null,
                     ...$this->departmentAttributes($departments),
+                    'departemen_otomatis' => array_values(array_unique([
+                        ...array_intersect($training->departemen_otomatis ?? [], $data['departemens']),
+                        ...array_diff($this->departmentAttributes($departments)['departemens'], $this->departmentAttributes($data['departemens'])['departemens']),
+                    ])),
                     'level' => $data['level'],
                     'acceptance_level' => $data['acceptance_level'] ?? $training->acceptance_level,
                     'is_general' => $isGeneral,

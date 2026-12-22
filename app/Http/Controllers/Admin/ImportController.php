@@ -502,11 +502,7 @@ class ImportController extends Controller
         $training = Training::withCode((string) ($row['_resolved_kode_training'] ?? strtoupper((string) $row['kode_training'])))->firstOrFail();
         $manpower = MManpower::forActivePlant()->where('nik', (string) $row['nik'])->firstOrFail();
 
-        $departments = $training->departmentList();
-        if ($departments !== [] && filled($manpower->trainingDepartment())) {
-            $departments = collect($departments)->push($manpower->trainingDepartment())->unique()->values()->all();
-            $training->update(['departemen' => count($departments) === 1 ? $departments[0] : null, 'departemens' => $departments]);
-        }
+        $training->addParticipantDepartments([$manpower->trainingDepartment()]);
 
         TrainingEnrollment::firstOrCreate([
             'training_id' => $training->id,
