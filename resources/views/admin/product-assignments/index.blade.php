@@ -130,7 +130,7 @@
                     </form>
                 </x-modal>
             @empty
-                <x-card class="xl:col-span-2"><x-empty-state title="Belum ada training" description="Tambahkan training pada menu Training terlebih dahulu." /></x-card>
+                <x-card class="xl:col-span-2"><x-empty-state title="Belum ada training" description="Tambahkan training pada menu Training &amp; materi terlebih dahulu." /></x-card>
             @endforelse
         </div>
     </div>

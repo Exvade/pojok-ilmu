@@ -18,41 +18,41 @@
             if ($user->isManagement()) {
                 $menuGroups['Pembelajaran'] = [
                     ['admin.dashboard', 'admin.dashboard', 'grid', 'Ringkasan'],
-                    ['operator.dashboard', 'operator.*', 'book', 'Pratinjau training'],
+                    ['operator.dashboard', 'operator.*', 'book', 'Lihat sebagai operator'],
                 ];
                 if ($user->canManageCompetency()) {
                     $menuGroups['Operasional training'] = [
                         ['admin.training-reports.index', 'admin.training-reports.*', 'chart', 'Laporan training'],
                         ['admin.training-follow-ups.index', 'admin.training-follow-ups.*', 'clipboard', 'Tindak lanjut training'],
-                        ['admin.ojt.index', 'admin.ojt.*', 'clipboard', 'Dashboard OJT'],
+                        ['admin.ojt.index', 'admin.ojt.*', 'clipboard', 'Penilaian OJT'],
                     ];
                 } elseif ($user->canAssessOjt()) {
                     $menuGroups['Operasional training'] = [
-                        ['admin.ojt.index', 'admin.ojt.*', 'clipboard', 'Dashboard OJT'],
+                        ['admin.ojt.index', 'admin.ojt.*', 'clipboard', 'Penilaian OJT'],
                     ];
                 }
                 if ($user->canManageCurriculum()) {
                     $menuGroups['Kurikulum & produk'] = [
-                        ['admin.trainings.index', 'admin.trainings.*', 'book', 'Training'],
+                        ['admin.trainings.index', 'admin.trainings.*', 'book', 'Training & materi'],
                         ['admin.s2s-products.index', 'admin.s2s-products.*', 'grid', 'Produk S2S'],
                         ['admin.s2s-product-mapping-audit.index', 'admin.s2s-product-mapping-audit.*', 'clipboard', 'Audit mapping Produk S2S'],
                         ['admin.training-audit.index', 'admin.training-audit.*', 'clipboard', 'Audit master training'],
                     ];
                 } elseif ($user->canManageCompetency()) {
                     $menuGroups['Kurikulum & produk'] = [
-                        ['admin.trainings.index', 'admin.trainings.*', 'book', 'Training'],
+                        ['admin.trainings.index', 'admin.trainings.*', 'book', 'Training & materi'],
                     ];
                 }
                 if ($user->canManageCompetency()) {
                     $menuGroups['Integrasi'] = [
-                        ['admin.s2s-competency-syncs.index', 'admin.s2s-competency-syncs.*', 'reset', 'Sinkronisasi kompetensi'],
+                        ['admin.s2s-competency-syncs.index', 'admin.s2s-competency-syncs.*', 'reset', 'Kirim kompetensi ke S2S'],
                     ];
                 }
                 if ($user->is_superadmin) {
                     $menuGroups['Administrasi sistem'] = [
                         ['admin.roles.index', 'admin.roles.*', 'user', 'Kelola akses'],
                         ['admin.activity-logs.index', 'admin.activity-logs.*', 'clipboard', 'Riwayat aktivitas'],
-                        ['admin.haris-sync.index', 'admin.haris-sync.*', 'reset', 'Sinkronisasi HaRis'],
+                        ['admin.haris-sync.index', 'admin.haris-sync.*', 'reset', 'Data karyawan (HaRis)'],
                         ['admin.haris-data-quality.index', 'admin.haris-data-quality.*', 'clipboard', 'Kualitas data HaRis'],
                     ];
                 }

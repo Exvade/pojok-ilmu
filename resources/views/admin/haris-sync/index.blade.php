@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Sinkronisasi HaRis · Pojok Ilmu')
+@section('title', 'Data karyawan (HaRis) · Pojok Ilmu')
 
 @section('content')
     <div class="page-shell">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-brand-dark dark:text-green-400">Master karyawan</p>
-                <h1 class="page-title mt-1">Sinkronisasi HaRis</h1>
+                <h1 class="page-title mt-1">Data karyawan (HaRis)</h1>
                 <p class="page-description">Perbarui data master manpower dari HaRis secara manual saat diperlukan.</p>
             </div>
             <form action="{{ route('admin.haris-sync.store') }}" method="POST" data-confirm="Data manpower akan diperbarui dari HaRis. Data yang tidak lagi ada dalam scope sinkronisasi dapat dinonaktifkan." data-confirm-label="Mulai sinkronisasi">

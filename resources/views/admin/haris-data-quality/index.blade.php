@@ -12,7 +12,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
                 @unless($error)<x-button :href="route('admin.haris-data-quality.export')" variant="outline" data-no-loading><x-icon name="download" class="h-4 w-4" />Ekspor rekap Excel</x-button>@endunless
-                <x-button :href="route('admin.haris-sync.index')" variant="outline"><x-icon name="reset" class="h-4 w-4" />Sinkronisasi HaRis</x-button>
+                <x-button :href="route('admin.haris-sync.index')" variant="outline"><x-icon name="reset" class="h-4 w-4" />Data karyawan (HaRis)</x-button>
             </div>
         </div>
 
