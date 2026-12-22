@@ -70,6 +70,18 @@ class User extends Authenticatable
         return $this->is_superadmin || $this->can_manage_competency || $this->can_manage_curriculum || $this->can_assess_ojt;
     }
 
+    /** Pengelola yang data karyawannya nonaktif atau sudah dihapus. Akun tanpa data karyawan tidak terpengaruh. */
+    public function isDeactivatedManagement(): bool
+    {
+        if (! $this->isAdmin() && ! $this->isManagement()) {
+            return false;
+        }
+
+        $manpower = $this->manpower()->withTrashed()->first();
+
+        return $manpower !== null && ($manpower->trashed() || ! $manpower->status);
+    }
+
     public function isOperator(): bool
     {
         return $this->role === 0;
