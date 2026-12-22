@@ -138,17 +138,17 @@
     </x-modal>
     --}}
 
-    <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
+    <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div class="min-w-0">
             <p class="text-xs font-semibold uppercase tracking-wider text-brand-dark dark:text-green-400">Pengaturan training</p>
             <h1 class="page-title">Training & materi</h1>
             <p class="page-description">Atur level, isi materi, lalu tugaskan manpower yang perlu mempelajari setiap training.</p>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2 xl:shrink-0 xl:flex-nowrap">
             @if(auth()->user()->canManageCurriculum() || auth()->user()->canManageTraining())
                 <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
                     <x-button type="button" variant="outline" @click="open = !open" x-bind:aria-expanded="open.toString()"><x-icon name="download" class="h-4 w-4" />Impor<x-icon name="chevron-down" class="h-4 w-4" /></x-button>
-                    <div x-show="open" x-cloak class="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800 lg:left-auto lg:right-0">
+                    <div x-show="open" x-cloak class="absolute left-0 z-20 mt-1 w-48 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800 xl:left-auto xl:right-0">
                         @if(auth()->user()->canManageCurriculum())
                             <a href="{{ route('admin.imports.create', 'trainings') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Impor training</a>
                             <a href="{{ route('admin.imports.create', 'materials') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Impor materi</a>
@@ -162,7 +162,7 @@
             @if(auth()->user()->canManageCurriculum())
                 <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
                     <x-button type="button" variant="outline" @click="open = !open" x-bind:aria-expanded="open.toString()"><x-icon name="clipboard" class="h-4 w-4" />Cek data<x-icon name="chevron-down" class="h-4 w-4" /></x-button>
-                    <div x-show="open" x-cloak class="absolute left-0 z-20 mt-1 w-56 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800 lg:left-auto lg:right-0">
+                    <div x-show="open" x-cloak class="absolute left-0 z-20 mt-1 w-56 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800 xl:left-auto xl:right-0">
                             <a href="{{ route('admin.training-audit.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Audit master training</a>
                             <a href="{{ route('admin.s2s-product-mapping-audit.index') }}" class="block rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">Audit mapping Produk S2S</a>
                     </div>
@@ -181,7 +181,7 @@
         </div>
     </details>
 
-    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div class="flex flex-wrap items-center gap-2" aria-label="Filter kesiapan training">
             <a href="{{ route('admin.trainings.index', array_filter(['search' => $search])) }}" @class(['inline-flex min-h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition', 'border-brand-dark bg-brand-dark text-white' => ! $showNotReadyOnly, 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200' => $showNotReadyOnly])>Semua training <span class="text-xs opacity-80">{{ $totalTrainingCount }}</span></a>
             <a href="{{ route('admin.trainings.index', array_filter(['kesiapan' => 'belum-siap', 'search' => $search])) }}" @class(['inline-flex min-h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition', 'border-amber-600 bg-amber-600 text-white' => $showNotReadyOnly, 'border-amber-200 bg-amber-50 text-amber-800 hover:border-amber-300 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200' => ! $showNotReadyOnly])>Belum siap <span class="text-xs opacity-80">{{ $notReadyCount }}</span></a>
@@ -213,20 +213,36 @@
             @foreach($trainingGroup['members'] as $training)
             @php($trainingDepartments = $training->departmentList())
             @php($readinessIssues = $training->readinessIssues())
-            <x-card class="flex flex-col" data-training-card="{{ $training->kode_training }}">
-                <div class="flex items-start justify-between gap-3">
-                    <div class="min-w-0"><p class="font-mono text-xs font-semibold text-brand-dark dark:text-green-400">{{ $training->kode_training }}</p><h2 class="mt-2 text-lg font-semibold leading-snug">{{ $training->judul }}</h2>@if($training->stageLabel())<span class="mt-2 inline-flex rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300" data-stage-badge>Tahap {{ $training->stageLabel() }}</span>@endif</div>
-                    <div class="flex shrink-0 flex-col items-end gap-1.5"><span class="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold leading-5 text-brand-dark dark:bg-green-950 dark:text-green-300">Level {{ $training->level }}</span>@if($readinessIssues !== [])<span class="inline-flex items-center whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold leading-5 text-amber-800 dark:bg-amber-950 dark:text-amber-200" data-training-not-ready>Belum siap</span>@endif</div>
+            <x-card class="flex flex-col" bodyClass="flex flex-1 flex-col p-5" data-training-card="{{ $training->kode_training }}">
+                <div class="flex items-center justify-between gap-3 text-xs">
+                    <p class="min-w-0 truncate text-gray-500"><span class="font-mono font-semibold text-brand-dark dark:text-green-400">{{ $training->kode_training }}</span> · Level {{ $training->level }}@if($training->stageLabel()) · <span data-stage-badge>Tahap {{ $training->stageLabel() }}</span>@endif</p>
+                    @if($readinessIssues !== [])<span class="inline-flex shrink-0 items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300" data-training-not-ready><span class="h-2 w-2 rounded-full bg-amber-500"></span>Belum siap</span>@else<span class="inline-flex shrink-0 items-center gap-1.5 font-semibold text-green-700 dark:text-green-300"><span class="h-2 w-2 rounded-full bg-green-500"></span>Siap</span>@endif
                 </div>
-                @if($readinessIssues !== [])<p class="mt-3 text-xs leading-5 text-amber-700 dark:text-amber-300">{{ implode(' · ', $readinessIssues) }}.@if($training->enrollments_count > 0) Operator yang ditugaskan belum bisa memulai training ini.@endif</p>@endif
-                @if($training->deskripsi)<p class="mt-3 text-sm text-gray-600 dark:text-gray-300">{{ $training->deskripsi }}</p>@endif
-                <dl class="mt-5 grid gap-3 border-t border-gray-100 pt-4 text-xs dark:border-gray-700">
-                    <div class="flex justify-between gap-3"><dt class="text-gray-500">Departemen</dt><dd class="text-right font-semibold" title="{{ $training->departmentLabel() }}">{{ count($trainingDepartments) === 0 ? 'Semua departemen' : (count($trainingDepartments) === 1 ? $trainingDepartments[0] : count($trainingDepartments) . ' departemen') }}</dd></div>
-                    <div class="flex justify-between gap-3"><dt class="text-gray-500">Produk S2S</dt><dd class="text-right font-semibold">{{ $training->s2sProducts->isEmpty() ? 'Belum dihubungkan' : $training->s2sProducts->pluck('kode_part')->implode(', ') }}</dd></div>
-                    <div class="flex justify-between gap-3"><dt class="text-gray-500">Isi training</dt><dd class="font-semibold">{{ $training->materials->count() }} materi · {{ $training->preTest ? 'Pre-test' : 'Tanpa pre-test' }} · {{ $training->postTest ? 'Post-test' : 'Post-test belum ada' }}</dd></div>
-                    <div class="flex justify-between gap-3"><dt class="text-gray-500">Ditugaskan</dt><dd class="font-semibold">{{ $training->enrollments_count }} manpower</dd></div>
-                </dl>
-                <x-slot name="footer"><div class="flex flex-wrap items-center justify-between gap-2">@if(auth()->user()->canManageTraining())<x-button :href="route('admin.trainings.participants.edit', $training)" variant="outline" size="sm">Kelola peserta</x-button>@endif @if(auth()->user()->canManageCurriculum())<div class="flex items-center gap-1"><x-button :href="route('admin.trainings.show', $training->id)" variant="secondary" size="sm">Isi materi & soal <x-icon name="arrow" class="h-4 w-4" /></x-button><x-button type="button" variant="ghost" size="sm" class="text-brand-dark" @click="$dispatch('open-modal', 'edit-training-{{ $training->id }}')" aria-label="Ubah training" title="Ubah training"><x-icon name="pencil" class="h-4 w-4" /></x-button><form action="{{ route('admin.trainings.destroy', $training->id) }}" method="POST" data-confirm="Hapus training ini?">@csrf @method('DELETE')<x-button type="submit" variant="ghost" size="sm" class="text-red-600" aria-label="Hapus training" title="Hapus training"><x-icon name="trash" class="h-4 w-4" /></x-button></form></div>@endif</div></x-slot>
+                <h2 class="mt-2 text-base font-semibold leading-snug">{{ $training->judul }}</h2>
+                <p class="mt-1 text-xs text-gray-500" title="{{ $training->departmentLabel() }}">{{ count($trainingDepartments) === 0 ? 'Semua departemen' : (count($trainingDepartments) === 1 ? $trainingDepartments[0] : count($trainingDepartments) . ' departemen') }} · {{ $training->enrollments_count }} peserta</p>
+                <p class="mt-1 truncate text-xs text-gray-500" title="{{ $training->s2sProducts->pluck('kode_part')->implode(', ') }}">{{ $training->s2sProducts->isEmpty() ? 'Belum dihubungkan ke produk S2S' : 'Produk: ' . $training->s2sProducts->pluck('kode_part')->implode(', ') }}</p>
+                @php($missing = 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200')
+                @php($done = 'bg-green-50 text-green-800 dark:bg-green-950/40 dark:text-green-200')
+                @php($postTestIssue = collect($readinessIssues)->first(fn ($issue) => str_starts_with($issue, 'Post-test')))
+                <ul class="mt-4 flex flex-wrap gap-1.5 text-xs font-medium" aria-label="Kelengkapan isi training">
+                    <li class="rounded-md px-2 py-1 {{ $training->materials->isEmpty() ? $missing : $done }}">{{ $training->materials->isEmpty() ? 'Belum ada materi' : '✓ ' . $training->materials->count() . ' materi' }}</li>
+                    <li class="rounded-md px-2 py-1 {{ $postTestIssue ? $missing : $done }}">{{ $postTestIssue ?: '✓ Post-test' }}</li>
+                    <li class="rounded-md px-2 py-1 {{ $training->preTest ? $done : 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-300' }}">{{ $training->preTest ? '✓ Pre-test' : 'Tanpa pre-test' }}</li>
+                </ul>
+                @if($readinessIssues !== [] && $training->enrollments_count > 0)<p class="mt-2 text-xs text-amber-700 dark:text-amber-300">Peserta belum bisa memulai training ini.</p>@endif
+                <div class="mt-auto flex items-center gap-2 pt-5">
+                    @if(auth()->user()->canManageCurriculum())<x-button :href="route('admin.trainings.show', $training->id)" variant="secondary" size="sm" class="flex-1">Isi materi & soal <x-icon name="arrow" class="h-4 w-4" /></x-button>@endif
+                    @if(auth()->user()->canManageTraining())<x-button :href="route('admin.trainings.participants.edit', $training)" variant="outline" size="sm">Peserta</x-button>@endif
+                    @if(auth()->user()->canManageCurriculum())
+                        <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+                            <x-button type="button" variant="ghost" size="sm" @click="open = !open" x-bind:aria-expanded="open.toString()" aria-label="Aksi lain" title="Aksi lain"><span class="text-lg leading-none">⋯</span></x-button>
+                            <div x-show="open" x-cloak class="absolute bottom-full right-0 z-20 mb-1 w-44 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+                                <button type="button" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700" @click="open = false; $dispatch('open-modal', 'edit-training-{{ $training->id }}')"><x-icon name="pencil" class="h-4 w-4" />Ubah training</button>
+                                <form action="{{ route('admin.trainings.destroy', $training->id) }}" method="POST" data-confirm="Hapus training ini?">@csrf @method('DELETE')<button type="submit" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"><x-icon name="trash" class="h-4 w-4" />Hapus training</button></form>
+                            </div>
+                        </div>
+                    @endif
+                </div>
             </x-card>
             <x-modal name="edit-training-{{ $training->id }}" :show="($errors->any() && old('_modal') === 'edit-training-'.$training->id) || request('edit') === $training->id" title="Ubah training" maxWidth="xl">
                 <form action="{{ route('admin.trainings.update', $training->id) }}" method="POST" class="space-y-4">

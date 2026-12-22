@@ -35,7 +35,7 @@ test('daftar training menandai dan dapat memfilter training yang belum siap', fu
 
     $this->actingAs($admin)->get(route('admin.trainings.index'))->assertOk()
         ->assertSee('Belum siap')
-        ->assertSee('Belum ada materi · Post-test belum ada.')
+        ->assertSee(['Belum ada materi', 'Post-test belum ada'])
         ->assertSee('Training Lengkap');
 
     $this->get(route('admin.trainings.index', ['kesiapan' => 'belum-siap']))->assertOk()
