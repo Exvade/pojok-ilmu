@@ -44,6 +44,13 @@ class Training extends BaseModel
 
     protected static function booted(): void
     {
+        // Training umum tidak memerlukan OJT: peserta yang sedang menunggu OJT langsung dianggap selesai.
+        static::saved(function (Training $training): void {
+            if ($training->is_general && $training->wasChanged('is_general')) {
+                $training->enrollments()->whereNotNull('post_test_completed_at')->update(['status' => 'passed', 'ojt_status' => 'approved']);
+            }
+        });
+
         static::deleting(function (Training $training): void {
             if ($training->isForceDeleting() || $training->trashed()) {
                 return;

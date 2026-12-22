@@ -81,7 +81,8 @@
                         <td><p class="font-semibold">{{ $enrollment->training->judul }}</p><p class="mt-1 text-xs text-gray-500">Level {{ $enrollment->training->level }}</p></td>
                         <td>@if ($enrollment->post_test_completed_at)<span class="font-semibold text-brand-dark dark:text-green-300">Lulus · {{ $postTest?->score ?? '-' }}%</span>@else<span class="text-gray-400">Belum lulus</span>@endif</td>
                         <td>
-                            @if ($enrollment->ojt_status === 'approved')<span class="font-semibold text-brand-dark dark:text-green-300">Disetujui</span>
+                            @if ($enrollment->training->is_general && ! $enrollment->ojtAssessment)<span class="text-gray-500">Tidak diperlukan</span>
+                            @elseif ($enrollment->ojt_status === 'approved')<span class="font-semibold text-brand-dark dark:text-green-300">Disetujui</span>
                             @elseif ($enrollment->ojt_status === 'rejected')<span class="font-semibold text-red-600">Perlu OJT ulang</span>
                             @elseif ($enrollment->ojt_status === 'pending')<span class="text-amber-700">Menunggu Leader</span>
                             @else<span class="text-gray-400">Belum tersedia</span>@endif
