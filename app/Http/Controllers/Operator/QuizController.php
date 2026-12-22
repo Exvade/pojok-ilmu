@@ -131,7 +131,7 @@ class QuizController extends Controller
 
         if ($quiz->tipe === 'post_test') {
             if ($enrollment->post_test_completed_at) {
-                return redirect()->route('operator.dashboard')->with('error', 'Post-test sudah lulus. Training menunggu proses OJT.');
+                return redirect()->route('operator.dashboard')->with('error', $quiz->training->is_general ? 'Post-test sudah lulus. Training ini sudah selesai.' : 'Post-test sudah lulus. Training menunggu proses OJT.');
             }
             if ($enrollment->next_attempt_at?->isFuture()) {
                 return redirect()->route('operator.materials.show', $quiz->training_id)
@@ -192,8 +192,9 @@ class QuizController extends Controller
         if ($quiz->tipe === 'post_test') {
             if ($isPassed) {
                 $enrollment->post_test_completed_at = now();
-                $enrollment->status = 'in_progress';
-                $enrollment->ojt_status = 'pending';
+                $needsOjt = ! $quiz->training->is_general;
+                $enrollment->status = $needsOjt ? 'in_progress' : 'passed';
+                $enrollment->ojt_status = $needsOjt ? 'pending' : 'approved';
             } else {
                 // Karyawan kembali mempelajari materi sebelum mencoba lagi.
                 $enrollment->current_retry_count++;

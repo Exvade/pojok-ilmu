@@ -196,6 +196,10 @@ class ProductTrainingProgressService
 
     public function labelFor(TrainingEnrollment $enrollment): string
     {
+        if ($this->blockFor($enrollment) === 2 && $enrollment->training->is_general) {
+            return 'Selesai - Lulus post-test (training umum, tanpa OJT)';
+        }
+
         return match ($this->blockFor($enrollment)) {
             2 => 'Level kompetensi 2 - Mampu mengerjakan dengan bimbingan',
             1 => 'Level kompetensi 1 - Lulus post-test',
