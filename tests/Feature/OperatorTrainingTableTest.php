@@ -46,7 +46,7 @@ test('training operator tampil sebagai tabel produk per level dengan level kompe
     expect($levelRows->keys()->all())->toBe([1, 2])
         ->and($levelRows[1]->pluck('competency_level', 'part_number')->all())->toBe(['12345678' => 0, '23746247' => 2])
         ->and($levelRows[2]->pluck('competency_level', 'part_name')->all())->toBe(['BASE RADIATOR' => 0, 'Training Tanpa Produk' => 0])
-        ->and($levelRows[2]->map(fn (array $row): int => $row['enrollment']->training->acceptance_level)->all())->toBe([3, 2])
+        ->and($levelRows[2]->map(fn (array $row): int => $row['enrollment']->training->acceptance_level)->all())->toBe([2, 2])
         ->and($levelRows[2]->firstWhere('part_name', 'Training Tanpa Produk')['part_number'])->toBeNull();
 });
 
@@ -70,7 +70,7 @@ test('status kompeten mengikuti acceptance level dan next progress satu bulan se
     $enrollments = $response->viewData('enrollments')->keyBy('training.kode_training');
 
     expect($defaultAcceptance->fresh()->acceptance_level)->toBe(2)
-        ->and($enrollments->map->is_competent->all())->toBe(['ACC-1' => true, 'ACC-2' => false, 'ACC-3' => false, 'ACC-4' => false])
+        ->and($enrollments->map->is_competent->all())->toBe(['ACC-1' => true, 'ACC-2' => true, 'ACC-3' => false, 'ACC-4' => false])
         ->and($enrollments->map(fn ($enrollment) => $enrollment->next_progress_at?->toDateString())->all())
         ->toBe(['ACC-1' => '2026-11-30', 'ACC-2' => '2026-11-10', 'ACC-3' => '2026-12-05', 'ACC-4' => null]);
 

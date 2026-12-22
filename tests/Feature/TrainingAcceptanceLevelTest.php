@@ -21,20 +21,17 @@ function acceptanceLevelPayload(array $overrides = []): array
     ];
 }
 
-test('acceptance level training bawaan 2 dan dapat dinaikkan', function () {
+test('acceptance level training bawaan 2 dan tidak lagi diisi lewat form', function () {
     $admin = User::create(['user_id' => 'ADMIN-ACC', 'name' => 'Pengelola Kurikulum', 'role' => 1, 'can_manage_curriculum' => true]);
 
     $this->actingAs($admin)->post(route('admin.trainings.store'), acceptanceLevelPayload())->assertSessionHas('success');
     $training = Training::where('kode_training', 'ACC-FORM-01')->firstOrFail();
     expect($training->acceptance_level)->toBe(2);
 
-    $this->put(route('admin.trainings.update', $training->id), acceptanceLevelPayload(['acceptance_level' => 4]))->assertSessionHasNoErrors();
-    expect($training->fresh()->acceptance_level)->toBe(4);
-
-    $this->get(route('admin.trainings.index'))->assertOk()->assertSee('Acceptance level');
+    $this->get(route('admin.trainings.index'))->assertOk()->assertDontSee('name="acceptance_level"', false);
 });
 
-test('acceptance level di bawah 2 atau di atas 4 ditolak', function (int $acceptanceLevel, string $message) {
+test('acceptance level selain 2 ditolak', function (int $acceptanceLevel, string $message) {
     $admin = User::create(['user_id' => 'ADMIN-ACC2', 'name' => 'Pengelola Kurikulum', 'role' => 1, 'can_manage_curriculum' => true]);
     $skill = MSkill::create(['kode_skill' => 'ACC-SKILL', 'nama_skill' => 'Produk', 'kategori' => 'Produksi']);
     $training = Training::create(['kode_training' => 'ACC-FORM-02', 'skill_id' => $skill->id, 'level' => 1, 'judul' => 'Training Lama', 'departemen' => 'PRODUKSI PLASTIK A']);
@@ -48,5 +45,5 @@ test('acceptance level di bawah 2 atau di atas 4 ditolak', function (int $accept
         ->and($training->fresh()->acceptance_level)->toBe(2);
 })->with([
     'di bawah 2' => [1, 'Acceptance level minimal 2. Nilai di bawah 2 tidak diperbolehkan.'],
-    'di atas 4' => [5, 'Acceptance level maksimal 4.'],
+    'di atas 2' => [3, 'Acceptance level maksimal 2.'],
 ]);

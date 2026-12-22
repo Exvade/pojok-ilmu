@@ -9,6 +9,13 @@
         <div><p class="text-xs font-semibold uppercase tracking-wider text-brand-dark dark:text-green-400">Peserta training</p><h1 class="page-title">{{ $training->judul }}</h1><p class="page-description">{{ $training->departmentLabel() }} · Level {{ $training->level }}</p></div>
         <div class="flex gap-2"><x-button :href="route('admin.trainings.participants.history', $training)" variant="outline">Riwayat perubahan</x-button><x-button :href="route('admin.trainings.participants.import')" variant="secondary">Impor Excel</x-button></div>
     </div>
+    @if($lockedParticipants->isNotEmpty())
+        <div class="mt-5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200" data-locked-participants>
+            <p class="font-semibold">{{ $lockedParticipants->count() }} peserta belum bisa membuka training Level {{ $training->level }} ini</p>
+            <p class="mt-1">Mereka belum punya training pada level di bawahnya. Tugaskan training tersebut lebih dulu.</p>
+            <p class="mt-2 text-xs">{{ $lockedParticipants->map(fn ($manpower) => $manpower->nama . ' (' . $manpower->nik . ')')->implode(', ') }}</p>
+        </div>
+    @endif
     <x-card bodyClass="p-5" class="mt-5">
         <p class="text-sm font-semibold">Atur peserta</p><p class="mt-1 text-sm text-gray-500">Cari dan tambahkan manpower aktif dari departemen mana pun. Departemen peserta yang baru akan otomatis ditambahkan ke cakupan training, dan dihapus lagi jika semua pesertanya dibatalkan. Peserta yang sudah memulai training tidak dibatalkan agar riwayat kompetensinya tetap aman.</p>
         <form action="{{ route('admin.trainings.participants.store', $training) }}" method="POST" class="mt-5 space-y-4">

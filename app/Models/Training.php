@@ -6,6 +6,7 @@ use App\Models\Concerns\IsolatesPlant;
 use App\Services\DepartmentGroupService;
 use App\Services\PlantContext;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,9 @@ class Training extends BaseModel
 
     /** Acceptance level paling rendah yang boleh ditetapkan pada training. */
     public const MIN_ACCEPTANCE_LEVEL = 2;
+
+    /** Level kompetensi tertinggi yang saat ini dapat dicapai (lulus OJT), sehingga menjadi batas acceptance level. */
+    public const MAX_ACCEPTANCE_LEVEL = 2;
 
     /**
      * Tahap proses yang dapat dipilih. Kunci disimpan di kolom `proses`; training tanpa tahapan (misalnya Kaizen) dikosongkan.
@@ -61,7 +65,6 @@ class Training extends BaseModel
             'departemen_otomatis' => 'array',
             'requires_ojt' => 'boolean',
             'plant' => 'integer',
-            'acceptance_level' => 'integer',
             'is_general' => 'boolean',
         ];
     }
@@ -191,6 +194,12 @@ class Training extends BaseModel
             'departemens' => $departments,
             'departemen_otomatis' => array_values(array_unique(array_intersect($automatic, $departments))),
         ]);
+    }
+
+    /** Data lama di atas batas tetap dibaca sebagai batas, agar peserta masih dapat dinyatakan kompeten. */
+    protected function acceptanceLevel(): Attribute
+    {
+        return Attribute::get(fn (mixed $value): ?int => $value === null ? null : min((int) $value, self::MAX_ACCEPTANCE_LEVEL));
     }
 
     public function departmentLabel(): string
