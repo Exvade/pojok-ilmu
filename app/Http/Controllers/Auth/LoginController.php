@@ -51,6 +51,10 @@ class LoginController extends Controller
                 return back()->with('error', 'Password yang Anda masukkan salah.')->withInput();
             }
 
+            if ($user->isDeactivatedManagement()) {
+                return back()->with('error', 'Akun Anda tidak aktif. Silakan hubungi HR.')->withInput();
+            }
+
             Auth::login($user);
             $manpower = $user->manpower;
 

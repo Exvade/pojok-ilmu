@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveManagement;
 use App\Http\Middleware\EnsureActiveOperator;
 use App\Http\Middleware\EnsureActivePlant;
 use App\Http\Middleware\EnsureManagementPermission;
@@ -16,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [EnsureActiveManagement::class]);
+
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'active-plant' => EnsureActivePlant::class,
