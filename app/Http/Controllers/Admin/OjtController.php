@@ -169,8 +169,10 @@ class OjtController extends Controller
             return back()->with('error', 'Hasil OJT belum dapat disimpan. Silakan coba kembali.')->withInput();
         }
 
+        $blockReason = $enrollment->training?->s2sBlockReason();
+
         return redirect()->route('admin.ojt.index')->with('success', $isPassed
-            ? 'OJT disetujui. Manpower telah mencapai level kompetensi 2: mampu mengerjakan dengan bimbingan.'
+            ? 'OJT disetujui. Manpower telah mencapai level kompetensi 2: mampu mengerjakan dengan bimbingan.' . ($blockReason ? " Perhatian: kompetensi tidak terkirim ke S2S karena {$blockReason}." : '')
             : 'Hasil OJT tersimpan. Manpower belum mencapai level kompetensi 2 dan perlu pembinaan atau OJT ulang.');
     }
 
