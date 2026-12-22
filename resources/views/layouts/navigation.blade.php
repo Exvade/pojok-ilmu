@@ -59,7 +59,7 @@
         @endphp
         @foreach($menuGroups as $group => $items)
             @php($groupActive = collect($items)->contains(fn (array $item): bool => request()->routeIs($item[1])))
-            <section x-data="{ open: @js($groupActive) }" class="mb-1.5">
+            <section x-data="{ key: @js('pojok-ilmu:sidebar-group:'.\Illuminate\Support\Str::slug($group)), open: @js($groupActive) }" x-init="try { open = open || localStorage.getItem(key) === '1' } catch {}; $watch('open', value => { try { localStorage.setItem(key, value ? '1' : '0') } catch {} }); try { localStorage.setItem(key, open ? '1' : '0') } catch {}" class="mb-1.5">
                 <button type="button" @click="open = !open" :aria-expanded="open.toString()" class="flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300">
                     <span>{{ $group }}</span>
                     <x-icon name="chevron-down" class="h-3.5 w-3.5 transition-transform duration-150" x-bind:class="open ? 'rotate-180' : ''" />

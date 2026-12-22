@@ -27,3 +27,12 @@ test('halaman audit tetap dapat dibuka dari halaman training', function () {
         ->assertSee(route('admin.training-audit.index'))
         ->assertSee(route('admin.s2s-product-mapping-audit.index'));
 });
+
+test('sidebar menyimpan kategori yang dibuka', function () {
+    $superadmin = User::create(['user_id' => 'SUPERADMIN', 'name' => 'Superadmin', 'role' => 1, 'is_superadmin' => true]);
+
+    $this->actingAs($superadmin)->get(route('admin.trainings.index'))
+        ->assertOk()
+        ->assertSee('pojok-ilmu:sidebar-group:', false)
+        ->assertSee('localStorage.getItem(key)', false);
+});
