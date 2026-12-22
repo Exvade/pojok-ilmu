@@ -123,10 +123,11 @@ class SkillMatrixController extends Controller
      */
     public function resetRemedi(Request $request, string $enrollmentId)
     {
-        $enrollment = TrainingEnrollment::findOrFail($enrollmentId);
-        $enrollment->status = 'in_progress';
-        $enrollment->current_retry_count = 0;
-        $enrollment->save();
+        $enrollment = TrainingEnrollment::whereHas('training')
+            ->whereHas('manpower', fn ($query) => $query->forActivePlant())
+            ->where('status', 'failed_escalated')
+            ->findOrFail($enrollmentId);
+        $enrollment->forceFill(['status' => 'in_progress', 'current_retry_count' => 0, 'next_attempt_at' => null])->save();
 
         return back()->with('success', 'Kuota remedi operator berhasil di-reset oleh HR/Admin.');
     }

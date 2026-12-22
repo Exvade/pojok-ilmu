@@ -200,6 +200,9 @@ class QuizController extends Controller
                 $enrollment->material_completed_at = null;
                 $enrollment->status = 'in_progress';
                 $enrollment->next_attempt_at = now()->addHours($quiz->cooldown_hours ?: 24);
+                if ($enrollment->current_retry_count >= ($quiz->max_retries ?: $quiz->training->max_retries ?: 3)) {
+                    $enrollment->status = 'failed_escalated';
+                }
             }
             $enrollment->save();
 

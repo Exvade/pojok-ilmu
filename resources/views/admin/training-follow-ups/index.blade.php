@@ -43,6 +43,9 @@
                             <td><p class="font-semibold">{{ $enrollment->training?->judul ?? 'Training diarsipkan' }}</p><p class="mt-1 text-xs text-gray-500">Level {{ $enrollment->training?->level ?? '-' }}</p></td>
                             <td><p class="text-sm font-medium">{{ $enrollment->next_attempt_at?->isFuture() ? 'Menunggu masa remedi' : 'Dapat ditindaklanjuti' }}</p><p class="mt-1 text-xs text-gray-500">{{ $enrollment->next_attempt_at?->translatedFormat('d M Y, H:i') ?? $enrollment->updated_at?->translatedFormat('d M Y, H:i') }}</p></td>
                             <td class="text-right">
+                                @if($enrollment->status === 'failed_escalated')
+                                    <form action="{{ route('admin.training-follow-ups.reset-attempts', $enrollment->id) }}" method="POST" class="inline" data-confirm="Buka kembali kesempatan ujian untuk peserta ini?">@csrf<x-button type="submit" variant="outline" size="sm"><x-icon name="reset" class="h-4 w-4" />Buka ujian</x-button></form>
+                                @endif
                                 @if($enrollment->manpower)
                                     <x-button :href="route('admin.manpower.training-profile', $enrollment->manpower->id)" variant="ghost" size="sm" aria-label="Lihat profil {{ $enrollment->manpower->nama }}"><x-icon name="eye" class="h-4 w-4" /></x-button>
                                 @endif
