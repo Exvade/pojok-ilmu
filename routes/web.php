@@ -72,6 +72,7 @@ Route::middleware(['auth', 'admin', 'active-plant'])->prefix('admin')->name('adm
     Route::post('/product-assignments', [ProductAssignmentController::class, 'store'])->middleware('management-permission:competency')->name('product-assignments.store');
     Route::get('/training-reports', [TrainingReportController::class, 'index'])->middleware('management-permission:competency')->name('training-reports.index');
     Route::get('/training-follow-ups', [TrainingFollowUpController::class, 'index'])->middleware('management-permission:competency')->name('training-follow-ups.index');
+    Route::post('/training-follow-ups/{enrollment}/reset-attempts', [SkillMatrixController::class, 'resetRemedi'])->middleware('management-permission:competency')->name('training-follow-ups.reset-attempts');
     Route::get('/training-reports/export', [TrainingReportController::class, 'export'])->middleware('management-permission:competency')->name('training-reports.export');
     Route::get('/ojt', [OjtController::class, 'index'])->middleware('management-permission:ojt')->name('ojt.index');
     Route::get('/ojt/{enrollment}/pdf', [OjtPdfController::class, 'downloadForManagement'])->middleware('management-permission:ojt')->name('ojt.pdf');

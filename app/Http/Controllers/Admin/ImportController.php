@@ -183,7 +183,7 @@ class ImportController extends Controller
                 'description' => 'Satu baris adalah satu soal bank. Peserta menerima soal acak dari bank ini saat pre-test dan post-test.',
                 'headings' => ['kode_training', 'durasi_menit', 'nilai_lulus', 'batas_percobaan', 'masa_tunggu_jam', 'jumlah_soal', 'pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'kunci_jawaban'],
                 'samples' => [['SE-L1-01', 15, 80, 3, 24, 5, 'Apa fungsi Git?', 'Mengelola versi source code', 'Membuat database', 'Mengirim email', 'Menghapus server', 'a']],
-                'notes' => ['Import dapat memuat lebih banyak soal daripada jumlah yang dikerjakan peserta.', 'Jumlah soal menentukan banyaknya soal acak yang sama untuk pre-test dan post-test pada setiap percobaan.', 'Kunci jawaban hanya boleh: a, b, c, atau d.'],
+                'notes' => ['Soal yang sudah ada di bank soal ditolak agar tidak dobel.', 'Kolom pengaturan yang diisi akan mengubah pengaturan evaluasi training. Kosongkan bila tidak ingin mengubahnya.', 'Import dapat memuat lebih banyak soal daripada jumlah yang dikerjakan peserta.', 'Jumlah soal menentukan banyaknya soal acak yang sama untuk pre-test dan post-test pada setiap percobaan.', 'Kunci jawaban hanya boleh: a, b, c, atau d.'],
             ],
             'assignments' => [
                 'label' => 'penugasan training',
@@ -235,6 +235,8 @@ class ImportController extends Controller
 
         $preview = [];
         $lastAssignmentTrainingCode = null;
+        $existingQuestions = [];
+        $fileSettings = [];
         foreach ($rows as $row) {
             $errors = [];
             $rowNumber = $row['_row'];
@@ -305,6 +307,24 @@ class ImportController extends Controller
             if ($type === 'questions') {
                 if (filled($row['kunci_jawaban'] ?? null) && ! in_array(strtolower((string) $row['kunci_jawaban']), ['a', 'b', 'c', 'd'], true)) {
                     $errors[] = 'Kunci jawaban harus berupa satu huruf: a, b, c, atau d.';
+                }
+                $code = strtoupper(trim((string) ($row['kode_training'] ?? '')));
+                if ($code !== '' && filled($row['pertanyaan'] ?? null)) {
+                    $existingQuestions[$code] ??= $this->existingQuestionKeys($code);
+                    $questionKey = $this->questionKey($row);
+                    if (isset($existingQuestions[$code][$questionKey])) {
+                        $errors[] = 'Soal ini sudah ada di bank soal training tersebut, atau tertulis dua kali di file.';
+                    }
+                    $existingQuestions[$code][$questionKey] = true;
+                }
+                foreach (['durasi_menit', 'nilai_lulus', 'batas_percobaan', 'masa_tunggu_jam', 'jumlah_soal'] as $field) {
+                    if (blank($row[$field] ?? null)) {
+                        continue;
+                    }
+                    $fileSettings[$code][$field] ??= (string) $row[$field];
+                    if ($fileSettings[$code][$field] !== (string) $row[$field]) {
+                        $errors[] = 'Kolom ' . str_replace('_', ' ', $field) . ' berbeda dengan baris sebelumnya untuk training yang sama.';
+                    }
                 }
             }
             foreach (match ($type) {
@@ -478,10 +498,41 @@ class ImportController extends Controller
         ]);
     }
 
+    /** @return array<string, true> */
+    private function existingQuestionKeys(string $trainingCode): array
+    {
+        $training = Training::withCode($trainingCode)->first();
+
+        return QuizQuestion::query()
+            ->whereIn('quiz_id', $training?->quizzes()->pluck('id') ?? [])
+            ->get()
+            ->mapWithKeys(fn (QuizQuestion $question): array => [$this->questionKey($question->toArray()) => true])
+            ->all();
+    }
+
+    /**
+     * Soal dianggap sama bila pertanyaan dan keempat pilihannya sama, tanpa membedakan huruf besar dan spasi.
+     *
+     * @param  array<string, mixed>  $question
+     */
+    private function questionKey(array $question): string
+    {
+        return collect(['pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d'])
+            ->map(fn (string $field): string => mb_strtolower(Str::squish((string) ($question[$field] ?? ''))))
+            ->implode('|');
+    }
+
     /** @param array<string, string|int> $row */
     private function saveQuestion(array $row): void
     {
         $training = Training::withCode((string) $row['kode_training'])->firstOrFail();
+        $trainingSettings = array_filter([
+            'passing_grade' => $row['nilai_lulus'] ?? null,
+            'max_retries' => $row['batas_percobaan'] ?? null,
+        ], fn ($value): bool => filled($value));
+        if ($trainingSettings !== []) {
+            $training->update(array_map('intval', $trainingSettings));
+        }
         foreach (['pre_test', 'post_test'] as $type) {
             $quiz = Quiz::firstOrCreate(['training_id' => $training->id, 'tipe' => $type], [
                 'judul' => ($type === 'pre_test' ? 'Pre-test' : 'Post-test') . ' ' . $training->judul,
@@ -489,6 +540,16 @@ class ImportController extends Controller
                 'max_retries' => (int) ($row['batas_percobaan'] ?: $training->max_retries), 'cooldown_hours' => (int) ($row['masa_tunggu_jam'] ?: 24),
                 'question_count' => (int) ($row['jumlah_soal'] ?: 5),
             ]);
+            $settings = array_filter([
+                'durasi_menit' => $row['durasi_menit'] ?? null,
+                'passing_grade' => $type === 'post_test' ? ($row['nilai_lulus'] ?? null) : null,
+                'max_retries' => $row['batas_percobaan'] ?? null,
+                'cooldown_hours' => $row['masa_tunggu_jam'] ?? null,
+                'question_count' => $row['jumlah_soal'] ?? null,
+            ], fn ($value): bool => filled($value));
+            if ($settings !== []) {
+                $quiz->update(array_map('intval', $settings));
+            }
             QuizQuestion::create([
                 'quiz_id' => $quiz->id, 'pertanyaan' => $row['pertanyaan'], 'tipe_media' => 'none', 'opsi_a' => $row['opsi_a'], 'opsi_b' => $row['opsi_b'],
                 'opsi_c' => $row['opsi_c'], 'opsi_d' => $row['opsi_d'], 'kunci_jawaban' => strtolower((string) $row['kunci_jawaban']),

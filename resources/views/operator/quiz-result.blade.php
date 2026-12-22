@@ -54,7 +54,7 @@
 
             @if($quiz->tipe === 'pre_test')
                 <x-button :href="route('operator.materials.show', $quiz->training->id)">Lanjut ke materi <x-icon name="arrow" /></x-button>
-            @elseif($quiz->tipe === 'post_test' && !$isPassed)
+            @elseif($quiz->tipe === 'post_test' && !$isPassed && $enrollment->status !== 'failed_escalated')
                 <x-button :href="route('operator.materials.show', $quiz->training->id)">Pelajari kembali materi <x-icon name="arrow" /></x-button>
             @elseif(!$isPassed && $enrollment->status !== 'failed_escalated')
                 <x-button :href="route('operator.materials.show', $quiz->training->id)">Pelajari kembali materi <x-icon name="arrow" /></x-button>
