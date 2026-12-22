@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Program Training - Pojok Ilmu MWT')
+@section('title', 'Training & materi - Pojok Ilmu MWT')
 
 @section('content')
 
@@ -141,7 +141,7 @@
     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
             <p class="text-xs font-semibold uppercase tracking-wider text-brand-dark dark:text-green-400">Pengaturan training</p>
-            <h1 class="page-title">Training</h1>
+            <h1 class="page-title">Training & materi</h1>
             <p class="page-description">Atur level, isi materi, lalu tugaskan manpower yang perlu mempelajari setiap training.</p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -211,7 +211,7 @@
                     <div class="flex justify-between gap-3"><dt class="text-gray-500">Isi training</dt><dd class="font-semibold">{{ $training->materials->count() }} materi · {{ $training->preTest ? 'Pre-test' : 'Tanpa pre-test' }} · {{ $training->postTest ? 'Post-test' : 'Post-test belum ada' }}</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-gray-500">Ditugaskan</dt><dd class="font-semibold">{{ $training->enrollments_count }} manpower</dd></div>
                 </dl>
-                <x-slot name="footer"><div class="flex flex-wrap items-center justify-between gap-2">@if(auth()->user()->canManageTraining())<x-button :href="route('admin.trainings.participants.edit', $training)" variant="outline" size="sm">Kelola peserta</x-button>@endif @if(auth()->user()->canManageCurriculum())<div class="flex items-center gap-1"><x-button :href="route('admin.trainings.show', $training->id)" variant="secondary" size="sm">Atur isi <x-icon name="arrow" class="h-4 w-4" /></x-button><x-button type="button" variant="ghost" size="sm" class="text-brand-dark" @click="$dispatch('open-modal', 'edit-training-{{ $training->id }}')" aria-label="Ubah training" title="Ubah training"><x-icon name="pencil" class="h-4 w-4" /></x-button><form action="{{ route('admin.trainings.destroy', $training->id) }}" method="POST" data-confirm="Hapus training ini?">@csrf @method('DELETE')<x-button type="submit" variant="ghost" size="sm" class="text-red-600" aria-label="Hapus training" title="Hapus training"><x-icon name="trash" class="h-4 w-4" /></x-button></form></div>@endif</div></x-slot>
+                <x-slot name="footer"><div class="flex flex-wrap items-center justify-between gap-2">@if(auth()->user()->canManageTraining())<x-button :href="route('admin.trainings.participants.edit', $training)" variant="outline" size="sm">Kelola peserta</x-button>@endif @if(auth()->user()->canManageCurriculum())<div class="flex items-center gap-1"><x-button :href="route('admin.trainings.show', $training->id)" variant="secondary" size="sm">Isi materi & soal <x-icon name="arrow" class="h-4 w-4" /></x-button><x-button type="button" variant="ghost" size="sm" class="text-brand-dark" @click="$dispatch('open-modal', 'edit-training-{{ $training->id }}')" aria-label="Ubah training" title="Ubah training"><x-icon name="pencil" class="h-4 w-4" /></x-button><form action="{{ route('admin.trainings.destroy', $training->id) }}" method="POST" data-confirm="Hapus training ini?">@csrf @method('DELETE')<x-button type="submit" variant="ghost" size="sm" class="text-red-600" aria-label="Hapus training" title="Hapus training"><x-icon name="trash" class="h-4 w-4" /></x-button></form></div>@endif</div></x-slot>
             </x-card>
             <x-modal name="edit-training-{{ $training->id }}" :show="($errors->any() && old('_modal') === 'edit-training-'.$training->id) || request('edit') === $training->id" title="Ubah training" maxWidth="xl">
                 <form action="{{ route('admin.trainings.update', $training->id) }}" method="POST" class="space-y-4">

@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'OJT Produksi · Pojok Ilmu MWT')
+@section('title', 'Penilaian OJT · Pojok Ilmu MWT')
 
 @section('content')
     <div class="page-shell">
         <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-brand-dark dark:text-green-400">Penilaian praktik</p>
-                <h1 class="page-title">Dashboard Leader OJT</h1>
+                <h1 class="page-title">Penilaian OJT</h1>
                 <p class="page-description">Pantau kesiapan OJT anggota tim dan isi penilaian langsung dari antrean.</p>
             </div>
             <span class="inline-flex w-fit items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{{ $summary['ready'] + $summary['retry'] }} perlu ditindaklanjuti</span>

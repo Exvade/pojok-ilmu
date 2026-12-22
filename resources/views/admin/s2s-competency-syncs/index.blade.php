@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Sinkronisasi Kompetensi S2S - Pojok Ilmu MWT')
+@section('title', 'Kirim kompetensi ke S2S - Pojok Ilmu MWT')
 
 @section('content')
 <div class="page-shell space-y-6">
     <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-brand-dark dark:text-green-400">Integrasi S2S</p>
-        <h1 class="page-title mt-1">Sinkronisasi kompetensi</h1>
+        <h1 class="page-title mt-1">Kirim kompetensi ke S2S</h1>
         <p class="page-description">Riwayat pengiriman capaian kompetensi setelah OJT dinyatakan lulus.</p>
     </div>
 

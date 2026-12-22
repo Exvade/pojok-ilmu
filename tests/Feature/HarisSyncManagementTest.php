@@ -12,7 +12,7 @@ test('only superadmin can access manual haris synchronization', function () {
     $superadmin = User::create(['user_id' => 'SUPERADMIN', 'name' => 'Superadmin', 'role' => 1, 'is_superadmin' => true]);
 
     $this->actingAs($manager)->get(route('admin.haris-sync.index'))->assertRedirect(route('login'));
-    $this->actingAs($superadmin)->get(route('admin.haris-sync.index'))->assertOk()->assertSee('Sinkronisasi HaRis');
+    $this->actingAs($superadmin)->get(route('admin.haris-sync.index'))->assertOk()->assertSee('Data karyawan (HaRis)');
 });
 
 test('superadmin can inspect incomplete haris employee data', function () {
